@@ -461,9 +461,9 @@ export default function Home() {
       <JoinWithCodeModal
         visible={showJoinModal}
         onClose={() => setShowJoinModal(false)}
-        onJoined={(id, eventType) => {
+        onJoined={(id, eventType, inviteCode) => {
           if (eventType && userPhone) recordJoinWithCode(eventType as EventType, userPhone);
-          router.push({ pathname: "/events/[id]", params: { id } });
+          router.push({ pathname: "/events/[id]", params: { id, inviteCode } });
         }}
       />
 

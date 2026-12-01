@@ -467,10 +467,10 @@ export default function EventsScreen() {
       <JoinWithCodeModal
         visible={showJoinModal}
         onClose={() => setShowJoinModal(false)}
-        onJoined={(id) => {
+        onJoined={(id, _eventType, inviteCode) => {
           setShowJoinModal(false);
           fetchEvents();
-          router.push({ pathname: "/events/[id]", params: { id } });
+          router.push({ pathname: "/events/[id]", params: { id, inviteCode } });
         }}
       />
     </Screen>
