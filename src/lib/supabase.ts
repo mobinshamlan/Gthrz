@@ -138,6 +138,11 @@ export interface Event {
   location_exact_audience?: "all_viewers" | "going_only" | null;
 }
 
+/** Events columns available to ordinary client reads; exact address and coordinates
+ * are fetched through get_event_exact_location after its host/guest checks. */
+export const EVENT_SELECT_COLUMNS =
+  "id, title, date_time, location, details, capacity, created_at, visibility, host_phone, host_name, approval_required, event_type, invite_code, cover_key, cover_url, lineup, location_visibility, location_reveal_hours, reveal_hours_before, location_name, show_guest_avatars, hide_guest_names, hide_guest_avatars, status, cancellation_reason, dress_code, audience, allow_plus_one, price_currency, price_amount, price_mode, location_exact_audience";
+
 export interface Rsvp {
   id: string;
   event_id: string;

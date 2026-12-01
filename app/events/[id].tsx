@@ -25,7 +25,7 @@ import { Badge } from "../../src/components/Badge";
 import { HeaderBackTextButton } from "../../src/components/HeaderBackTextButton";
 import { useEvents, RsvpUserFacingError } from "../../src/state/eventsStore";
 import { useFavorites } from "../../src/state/favoritesStore";
-import { supabase, EventType, normalizeEventType, Event as SupabaseEvent } from "../../src/lib/supabase";
+import { supabase, EventType, normalizeEventType, Event as SupabaseEvent, EVENT_SELECT_COLUMNS } from "../../src/lib/supabase";
 import { subscribeToEventRealtime } from "../../src/lib/realtime";
 import { recordRsvp } from "../../src/utils/preferences";
 import { fetchProfile } from "../../src/lib/auth";
@@ -208,12 +208,25 @@ export default function EventDetailScreen() {
   // Host vs guest rendering is derived from `eventData.hostPhone === userPhone` (DB source of truth).
   const params = useLocalSearchParams<{
     id?: string;
+    inviteCode?: string;
     title?: string;
     dateTime?: string;
     location?: string;
     details?: string;
     capacity?: string;
   }>();
+
+  const fetchEventRow = useCallback(async (id: string) => {
+    const code = typeof params.inviteCode === "string" ? params.inviteCode : null;
+    const result = code
+      ? await supabase.rpc("get_event_by_invite_code", { p_code: code })
+      : await supabase.from("events").select(EVENT_SELECT_COLUMNS).eq("id", id).single();
+    if (result.error) throw result.error;
+    const row = result.data as SupabaseEvent | null;
+    if (!row || row.id !== id) throw new Error("Event is unavailable");
+    const { data: exactLocation } = await supabase.rpc("get_event_exact_location", { p_event_id: id });
+    return { ...row, ...(exactLocation && typeof exactLocation === "object" ? exactLocation : {}) } as SupabaseEvent;
+  }, [params.inviteCode]);
 
   const { submitRsvp, setPlusOne, removeRsvp, getRsvp, getRsvpsForEvent, approveRsvp, declineRsvp,
     getContributions, addContribution, removeContribution,
@@ -345,8 +358,8 @@ export default function EventDetailScreen() {
         const focusGeneration = rsvpChangeGenerationRef.current;
 
         try {
-          const [{ data, error }, { count }] = await Promise.all([
-            supabase.from("events").select("*").eq("id", params.id).single(),
+          const [data, countResult] = await Promise.all([
+            fetchEventRow(params.id),
             supabase
               .from("rsvps")
               .select("*", { count: "exact", head: true })
@@ -354,7 +367,7 @@ export default function EventDetailScreen() {
               .eq("status", "going"),
           ]);
 
-          if (!error && data) {
+          if (data) {
             const snapshotHostName = data.host_name || undefined;
             const hostPhoneVal = data.host_phone || undefined;
             let hostNameForUi = snapshotHostName;
@@ -375,7 +388,7 @@ export default function EventDetailScreen() {
           const fetchedContribs = await getContributions(params.id!);
 
           if (rsvpChangeGenerationRef.current === focusGeneration) {
-            setGoingCount(count ?? 0);
+            setGoingCount(countResult.count ?? 0);
             setRsvpsByStatus({ going: rsvps.going, pending: rsvps.pending, maybe: rsvps.maybe, cant: rsvps.cant });
           }
 
@@ -441,7 +454,7 @@ export default function EventDetailScreen() {
       return () => {
         cancelled = true;
       };
-    }, [params.id, getRsvpsForEvent, getContributions, getRsvp, clearContributionAssigneesNotGoing])
+    }, [params.id, fetchEventRow, getRsvpsForEvent, getContributions, getRsvp, clearContributionAssigneesNotGoing])
   );
 
   // Load user phone and existing RSVP on mount / params.id change (fallback when focus effect hasn't run yet)
@@ -544,15 +557,19 @@ export default function EventDetailScreen() {
   // Reload the event row into eventData (used by realtime when the host edits/cancels).
   const loadEventData = useCallback(async () => {
     if (!params.id) return;
-    const { data, error } = await supabase.from("events").select("*").eq("id", params.id).single();
-    if (error || !data) return;
+    let data: SupabaseEvent;
+    try {
+      data = await fetchEventRow(params.id);
+    } catch {
+      return;
+    }
     let hostNameForUi = data.host_name || undefined;
     if (data.host_phone) {
       const hostProf = await fetchProfile(data.host_phone);
       if (hostProf?.full_name?.trim()) hostNameForUi = hostProf.full_name.trim();
     }
     setEventData(mapEventRowToEventData(data, hostNameForUi));
-  }, [params.id]);
+  }, [params.id, fetchEventRow]);
 
   // Single refresh used by the realtime subscription: reloads event, RSVPs, contributions,
   // and this user's own RSVP status. Server is the source of truth here.
@@ -720,7 +737,7 @@ export default function EventDetailScreen() {
 
     rsvpChangeGenerationRef.current += 1;
     try {
-      await submitRsvp(params.id, userPhone, status);
+      await submitRsvp(params.id, userPhone, status, typeof params.inviteCode === "string" ? params.inviteCode : undefined);
       const savedStatus = await getRsvp(params.id, userPhone);
       setRsvpStatus(savedStatus ?? status);
       setUserDeclinedByHost(false);

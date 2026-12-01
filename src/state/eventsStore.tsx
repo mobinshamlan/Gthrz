@@ -11,6 +11,7 @@ import {
   EventType,
   EventContribution,
   LineupEntry,
+  EVENT_SELECT_COLUMNS,
   normalizeEventType,
 } from "../lib/supabase";
 export type { LineupEntry };
@@ -217,7 +218,7 @@ interface EventsContextType {
   fetchPublicEvents: () => Promise<Event[]>;
   /** Going RSVP counts per event id (for Discover popularity sort). */
   getGoingCountsForEventIds: (eventIds: string[]) => Promise<Record<string, number>>;
-  submitRsvp: (eventId: string, userPhone: string, status: "going" | "maybe" | "cant" | "pending") => Promise<void>;
+  submitRsvp: (eventId: string, userPhone: string, status: "going" | "maybe" | "cant" | "pending", inviteCode?: string) => Promise<void>;
   setPlusOne: (eventId: string, userPhone: string, plusOne: boolean) => Promise<void>;
   removeRsvp: (eventId: string, userPhone: string) => Promise<void>;
   getRsvp: (eventId: string, userPhone: string) => Promise<"going" | "maybe" | "cant" | "pending" | null>;
@@ -337,7 +338,7 @@ export function EventsProvider({ children }: { children: ReactNode }) {
       // 1) Events user created (host)
       const { data: createdData, error: createdErr } = await supabase
         .from("events")
-        .select("*")
+        .select(EVENT_SELECT_COLUMNS)
         .eq("host_phone", phone)
         .order("date_time", { ascending: true });
 
@@ -367,7 +368,7 @@ export function EventsProvider({ children }: { children: ReactNode }) {
       if (attendingIds.length > 0) {
         const { data: attendingData } = await supabase
           .from("events")
-          .select("*")
+          .select(EVENT_SELECT_COLUMNS)
           .in("id", attendingIds);
         attendingEvents = (attendingData || []).map(convertSupabaseEvent);
       }
@@ -492,7 +493,7 @@ export function EventsProvider({ children }: { children: ReactNode }) {
               price_currency: event.priceMode === "paid" ? (event.priceCurrency ?? "SAR") : null,
               location_exact_audience: event.locationExactAudience ?? "going_only",
             })
-            .select("*")
+            .select(EVENT_SELECT_COLUMNS)
             .single();
 
           if (!insertError && data) {
@@ -603,7 +604,7 @@ export function EventsProvider({ children }: { children: ReactNode }) {
           .from("events")
           .update(updatePayload)
           .eq("id", id)
-          .select("*")
+          .select(EVENT_SELECT_COLUMNS)
           .single();
 
         if (updateError) throw updateError;
@@ -690,7 +691,7 @@ export function EventsProvider({ children }: { children: ReactNode }) {
     try {
       const { data, error: fetchError } = await supabase
         .from("events")
-        .select("*")
+        .select(EVENT_SELECT_COLUMNS)
         .eq("visibility", "public")
         .eq("status", "active")
         .order("created_at", { ascending: false });
@@ -782,17 +783,18 @@ export function EventsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const submitRsvp = useCallback(
-    async (eventId: string, userPhone: string, status: "going" | "maybe" | "cant" | "pending") => {
+    async (eventId: string, userPhone: string, status: "going" | "maybe" | "cant" | "pending", inviteCode?: string) => {
       try {
         const currentPhone = await getCurrentPhoneOrThrow();
         if (!areSamePhone(currentPhone, userPhone)) {
           throw new Error("You can only update your own RSVP.");
         }
-        const { data: eventRow } = await supabase
-          .from("events")
-          .select("capacity, approval_required, visibility, status, date_time")
-          .eq("id", eventId)
-          .single();
+        const eventLookup = inviteCode
+          ? await supabase.rpc("get_event_by_invite_code", { p_code: inviteCode })
+          : await supabase.from("events").select("capacity, approval_required, visibility, status, date_time")
+              .eq("id", eventId).single();
+        const eventRow = eventLookup.data as Pick<SupabaseEvent, "capacity" | "approval_required" | "visibility" | "status" | "date_time"> | null;
+        if (eventLookup.error) throw eventLookup.error;
         if (eventRow?.status === "cancelled") {
           throw new RsvpUserFacingError("This event has been cancelled.");
         }
@@ -840,19 +842,11 @@ export function EventsProvider({ children }: { children: ReactNode }) {
           }
         }
 
-        const upsertPayload: Record<string, unknown> = {
-          event_id: eventId,
-          user_phone: userPhone,
-          status: effectiveStatus,
-          declined_by_host: false,
-        };
-        // Reset plus_one when not going
-        if (effectiveStatus !== "going") {
-          upsertPayload.plus_one = false;
-        }
-        const { error: upsertError } = await supabase
-          .from("rsvps")
-          .upsert(upsertPayload, { onConflict: "event_id,user_phone" });
+        const { error: upsertError } = await supabase.rpc("request_event_rsvp", {
+          p_event_id: eventId,
+          p_status: status,
+          p_invite_code: inviteCode ?? null,
+        });
         if (upsertError) throw upsertError;
 
         // Notify host after the RSVP is saved. A manual-approval "going" becomes a join
@@ -963,7 +957,7 @@ export function EventsProvider({ children }: { children: ReactNode }) {
         .from("events")
         .update({ approval_required: false })
         .eq("id", eventId)
-        .select("*")
+        .select(EVENT_SELECT_COLUMNS)
         .single();
       if (upErr) throw upErr;
       if (updated) {
@@ -1006,20 +1000,16 @@ export function EventsProvider({ children }: { children: ReactNode }) {
     async (code: string): Promise<FetchEventByInviteCodeResult> => {
       const normalized = code.toUpperCase().trim();
       try {
-        const { data, error: fetchError } = await supabase
-          .from("events")
-          .select("*")
-          .eq("invite_code", normalized)
-          .maybeSingle();
+        const { data, error: fetchError } = await supabase.rpc("get_event_by_invite_code", { p_code: normalized });
 
         if (fetchError) {
           const kind = classifyInviteCodeFetchFailure(fetchError);
           return { kind };
         }
-        if (!data) {
+        if (!data || typeof data !== "object" || !(data as Record<string, unknown>).id) {
           return { kind: "invalid_code" };
         }
-        return { kind: "ok", event: convertSupabaseEvent(data) };
+        return { kind: "ok", event: convertSupabaseEvent(data as SupabaseEvent) };
       } catch (e) {
         const kind = classifyInviteCodeFetchFailure(e);
         return { kind };

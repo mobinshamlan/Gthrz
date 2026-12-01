@@ -11,7 +11,7 @@ import { radius } from "../theme/radius";
 export interface JoinWithCodeModalProps {
   visible: boolean;
   onClose: () => void;
-  onJoined?: (eventId: string, eventType?: string) => void;
+  onJoined?: (eventId: string, eventType?: string, inviteCode?: string) => void;
 }
 
 export function JoinWithCodeModal({ visible, onClose, onJoined }: JoinWithCodeModalProps) {
@@ -47,7 +47,7 @@ export function JoinWithCodeModal({ visible, onClose, onJoined }: JoinWithCodeMo
           return;
         }
         onClose();
-        onJoined?.(event.id, event.eventType);
+        onJoined?.(event.id, event.eventType, inviteCode.trim().toUpperCase());
         return;
       }
       if (result.kind === "invalid_code") {

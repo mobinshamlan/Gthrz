@@ -26,7 +26,7 @@ import {
   getAutoApprovalPendingCapacityBlockReason,
   resolveCapacityLimitForAutoApproval,
 } from "@/src/state/eventsStore";
-import { supabase, EventType, normalizeEventType } from "@/src/lib/supabase";
+import { supabase, EventType, normalizeEventType, EVENT_SELECT_COLUMNS } from "@/src/lib/supabase";
 import { StackScreenTopBar } from "@/src/components/StackScreenTopBar";
 import { AppButton } from "@/src/components/AppButton";
 import { AppInput } from "@/src/components/AppInput";
@@ -433,11 +433,13 @@ export default function EditEventScreen() {
         }
         const { data, error: fetchError } = await supabase
           .from("events")
-          .select("*")
+          .select(EVENT_SELECT_COLUMNS)
           .eq("id", params.id)
           .single();
         if (fetchError) throw fetchError;
         if (data) {
+          const { data: exactLocation } = await supabase.rpc("get_event_exact_location", { p_event_id: params.id });
+          const eventData = { ...data, ...(exactLocation && typeof exactLocation === "object" ? exactLocation : {}) };
           if (!areSamePhone(data.host_phone, phone)) {
             setError("You can only edit events you created");
             setLoading(false);
@@ -447,9 +449,9 @@ export default function EditEventScreen() {
           setSelectedDate(data.date_time ? new Date(data.date_time) : null);
           setLocationData({
             name: data.location_name || data.location || "",
-            address: data.location_address || undefined,
-            lat: data.location_lat ?? undefined,
-            lng: data.location_lng ?? undefined,
+            address: eventData.location_address || undefined,
+            lat: eventData.location_lat ?? undefined,
+            lng: eventData.location_lng ?? undefined,
           });
           setDetails(data.details || "");
           const capStr = data.capacity?.toString() || "";
@@ -498,9 +500,9 @@ export default function EditEventScreen() {
             dateTime: data.date_time ? new Date(data.date_time).getTime() : null,
             locationJson: serializeLocationForDirty({
               name: data.location_name || data.location || "",
-              address: data.location_address || undefined,
-              lat: data.location_lat ?? undefined,
-              lng: data.location_lng ?? undefined,
+              address: eventData.location_address || undefined,
+              lat: eventData.location_lat ?? undefined,
+              lng: eventData.location_lng ?? undefined,
             }),
             details: data.details || "",
             capacityMode: capStr !== "" ? "set" : "unlimited",

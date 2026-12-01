@@ -1,7 +1,8 @@
 -- Gthrz database schema snapshot
 -- Schema only. No table data, profiles, phone numbers, RSVP rows, push tokens, or secrets.
--- Generated from the live Supabase project on 2026-09-05.
--- Included as a reference for the current database structure.
+-- Captured on 2026-09-05, before the event privacy migration.
+-- The policy section below records the earlier setup and does not represent the
+-- hardened policies. Apply all files in supabase/migrations/ to establish current policy.
 
 -- ---------------------------------------------------------------------------
 -- Tables
