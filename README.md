@@ -302,7 +302,21 @@ Production authentication uses Supabase Phone OTP with a configured SMS provider
 
 For development, a **Skip OTP (Demo Mode)** option is available. It creates a local identity without an authenticated Supabase session, making it useful for UI development while disabling authenticated features.
 
-Push notification infrastructure is implemented using Expo Notifications and Supabase Edge Functions. 
+Push notification infrastructure is implemented using Expo Notifications and Supabase Edge Functions.
+
+---
+
+# Testing
+
+The privacy rules are covered by a pgTAP test suite that runs against the database: `supabase/tests/event_privacy_rls.test.sql` (9 tests). It checks that:
+
+- A guest with an RSVP can read their private event; a stranger and an anonymous user cannot.
+- Hidden guest names and avatars hide other guests' RSVPs.
+- The exact address can't be selected from the events table, and an invite-code lookup doesn't return it.
+- Before the reveal time a guest can't read the exact location; after it an approved guest can, and the host always can.
+
+Run them with `supabase test db` (needs the Supabase CLI and a local stack).
+
 ---
 
 # Current Limitations
@@ -310,7 +324,7 @@ Push notification infrastructure is implemented using Expo Notifications and Sup
 - Offline mode is not currently supported.
 - Payment processing is intentionally outside the project scope.
 - Favourites and recommendations are currently stored locally and do not sync across devices.
-- Automated tests have not yet been added.
+- Automated tests cover the privacy rules only; UI and end-to-end tests are not yet added.
 - Additional production hardening—including rate limiting, monitoring, and security refinement—is planned before public release.
 
 ---
