@@ -21,7 +21,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { supabase } from "./supabase";
 import { onboardingStore } from "../state/onboardingStore";
-import { areSamePhone } from "../utils/phone";
+import { areSamePhone, toStoredPhone } from "../utils/phone";
 
 const DEV_SKIP_OTP_KEY = "gthrz_dev_skip_otp";
 const DEV_PHONE_KEY = "gthrz_dev_phone";
@@ -140,7 +140,8 @@ export async function getCurrentUser(): Promise<{
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (user) return { id: user.id, phone: user.phone ?? "" };
+  // Supabase returns the digits alone; the app stores and compares phones with a plus.
+  if (user) return { id: user.id, phone: toStoredPhone(user.phone) };
   return null;
 }
 

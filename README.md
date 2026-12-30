@@ -316,6 +316,8 @@ The privacy rules are covered by a pgTAP test suite that runs against the databa
 - Before the reveal time a guest can't read the exact location; after it an approved guest can, and the host always can.
 - An address the host types by hand follows the same rules, including events saved before the rule existed.
 
+`supabase/tests/phone_format_rls.test.sql` (8 tests) checks that a signed-in phone number matches the saved one, whether or not it has a plus.
+
 Run them with `supabase test db` (needs the Supabase CLI and a local stack).
 
 ---
