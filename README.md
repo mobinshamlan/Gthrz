@@ -339,6 +339,10 @@ The privacy rules are covered by a pgTAP test suite that runs against the databa
 
 `supabase/tests/phone_format_rls.test.sql` (8 tests) checks that a signed-in phone number matches the saved one, whether or not it has a plus.
 
+`supabase/tests/photo_storage_rls.test.sql` (9 tests) checks that people can only add photos to their own folder, and that nobody can replace or list them.
+
+`supabase/tests/strangers_rls.test.sql` (5 tests) checks that someone who isn't signed in can't read a host's phone number or an invite code.
+
 Run them with `supabase test db` (needs the Supabase CLI and a local stack).
 
 ---
