@@ -10,3 +10,9 @@ export function areSamePhone(a: string | null | undefined, b: string | null | un
   const nb = normalizePhoneForCompare(b);
   return na !== "" && nb !== "" && na === nb;
 }
+
+/** The format phones are saved in: a plus followed by digits. Empty when there is no number. */
+export function toStoredPhone(value: string | null | undefined): string {
+  const digits = (value ?? "").replace(/\D/g, "");
+  return digits ? `+${digits}` : "";
+}

@@ -315,6 +315,8 @@ The privacy rules are covered by a pgTAP test suite that runs against the databa
 - The exact address can't be selected from the events table, and an invite-code lookup doesn't return it.
 - Before the reveal time a guest can't read the exact location; after it an approved guest can, and the host always can.
 
+`supabase/tests/phone_format_rls.test.sql` (8 tests) checks that a signed-in phone number matches the saved one, whether or not it has a plus.
+
 Run them with `supabase test db` (needs the Supabase CLI and a local stack).
 
 ---
