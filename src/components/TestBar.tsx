@@ -59,7 +59,7 @@ export function TestBar() {
         backgroundColor: colors.text,
       }}
     >
-      <Text style={{ fontSize: 13, fontWeight: "700", color: colors.onPrimary, marginRight: spacing.xs }}>
+      <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: "700", color: colors.onPrimary, marginRight: spacing.xs }}>
         {busy ? "One moment…" : "Test version"}
       </Text>
       {busy
@@ -88,7 +88,7 @@ function BarButton({ label, active, onPress }: { label: string; active?: boolean
       disabled={!onPress}
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
-      style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.sm }}
+      style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 2 }}
     >
       <Text
         style={{

@@ -128,6 +128,8 @@ function events() {
       details: "Three sound systems, one sunrise. Bring a jacket.",
       location: "Thumamah, Riyadh",
       location_name: "Thumamah",
+      location_lat: 25.205,
+      location_lng: 46.65,
       location_address: "Thumamah, Riyadh",
       location_visibility: "reveal",
       reveal_hours_before: 6,
@@ -148,6 +150,8 @@ function events() {
       dress_code: "Formal",
       location: "Diriyah, Riyadh",
       location_name: "Diriyah",
+      location_lat: 24.7343,
+      location_lng: 46.5756,
       location_address: "Diriyah, Riyadh 13711",
       location_visibility: "now",
       rsvps: [[NOOR, "going"], [FAISAL, "going"], [SARA, "going"], [MAHA, "going"], [TURKI, "going"]],
@@ -163,6 +167,8 @@ function events() {
       details: "One last night before London.",
       location: "Al Olaya, Riyadh",
       location_name: "Al Olaya",
+      location_lat: 24.6951,
+      location_lng: 46.6796,
       location_address: "Al Olaya, Riyadh 12211",
       location_visibility: "now",
       location_exact_audience: "all_viewers",
@@ -180,6 +186,8 @@ function events() {
       details: "Sixteen players, one trophy, no mercy.",
       location: "Al Rabwah, Riyadh",
       location_name: "Al Rabwah",
+      location_lat: 24.6929,
+      location_lng: 46.7577,
       location_address: "Al Rabwah, Riyadh",
       location_visibility: "now",
       location_exact_audience: "all_viewers",
@@ -196,6 +204,8 @@ function events() {
       details: "Four years, one party.",
       location: "Al Nafal, Riyadh",
       location_name: "Al Nafal",
+      location_lat: 24.7785,
+      location_lng: 46.6748,
       location_address: "Al Nafal, Riyadh",
       location_visibility: "now",
       location_exact_audience: "all_viewers",
@@ -212,6 +222,8 @@ function events() {
       details: "Four friends, two guitars.",
       location: "Al Malqa, Riyadh",
       location_name: "Al Malqa",
+      location_lat: 24.8105,
+      location_lng: 46.5985,
       location_visibility: "now",
       rsvps: [[FAISAL, "going"], [SARA, "going"], [LINA, "going"]],
     },
@@ -225,6 +237,8 @@ function events() {
       invite_code: "ROOF99",
       location: "Al Olaya, Riyadh",
       location_name: "Al Olaya",
+      location_lat: 24.6951,
+      location_lng: 46.6796,
       location_visibility: "now",
       rsvps: [[NOOR, "going"], [FAISAL, "going"]],
     },
@@ -240,6 +254,8 @@ function events() {
       invite_code: "BEACH1",
       location: "Half Moon Bay",
       location_name: "Half Moon Bay",
+      location_lat: 26.1486,
+      location_lng: 50.0306,
       location_visibility: "now",
       rsvps: [[FAISAL, "going"], [OMAR, "going"]],
     },
@@ -260,8 +276,9 @@ export async function seed(db) {
         [id, phone.slice(1), phone, name],
       );
     }
-    for (const { host, rsvps = [], bring = [], ...event } of events()) {
-      const row = { ...event, host_phone: host, host_name: names.get(host) };
+    for (const [i, { host, rsvps = [], bring = [], ...event }] of events().entries()) {
+      // Fixed ids here too: a link to one of these events opens for whoever gets it.
+      const row = { id: `10000000-0000-4000-8000-${String(i + 1).padStart(12, "0")}`, ...event, host_phone: host, host_name: names.get(host) };
       const keys = Object.keys(row);
       const columns = keys.map((k) => `"${k}"`).join(", ");
       const saved = await tx.query(

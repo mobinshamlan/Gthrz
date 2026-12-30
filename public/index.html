@@ -49,9 +49,10 @@
         outline: 2px solid #59a2e5 !important;
         outline-offset: 2px;
       }
-      input:focus-visible,
+      /* Text fields turn their own border blue. */
+      input:not([type="date"]):not([type="time"]):focus-visible,
       textarea:focus-visible {
-        outline-offset: 0;
+        outline: none !important;
       }
       input[type="date"],
       input[type="time"] {
