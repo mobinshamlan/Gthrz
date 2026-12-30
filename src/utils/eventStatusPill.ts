@@ -1,47 +1,40 @@
-import { colors } from "../theme/colors";
 import { areSamePhone } from "./phone";
 
-export type EventStatusPill = { label: string; color: string; bg: string };
+/** chosen = your answer is yes, waiting = someone must act, quiet = for information, bad = it is off */
+export type EventStatusTone = "chosen" | "waiting" | "quiet" | "bad";
+export type EventStatus = { label: string; tone: EventStatusTone };
 
 export interface EventForStatus {
   hostPhone?: string;
   attendingStatus?: "going" | "pending" | "maybe" | "cant";
   visibility?: "public" | "private";
   declinedByHost?: boolean;
+  status?: "active" | "cancelled";
+  pendingRsvpCount?: number;
 }
 
 /**
- * Single source of truth for event status badge (Host / Going / Pending / etc.).
- * Use with EventCard statusPill so wording and styling are consistent everywhere.
- *
- * For public events, only "Going" is shown (no Maybe/Not going badges).
+ * What an event is to this person, in one or two words, the same everywhere.
+ * Public events only ever show Going: Maybe and Not going are for private invites.
  */
-export function getEventStatusPill(
-  event: EventForStatus,
-  userPhone: string
-): EventStatusPill | undefined {
+export function getEventStatus(event: EventForStatus, userPhone: string): EventStatus | undefined {
+  if (event.status === "cancelled") return { label: "Cancelled", tone: "bad" };
   if (!userPhone) return undefined;
   if (areSamePhone(event.hostPhone, userPhone)) {
-    return { label: "Host", color: colors.primary, bg: colors.primaryLight20 };
+    const waiting = event.pendingRsvpCount ?? 0;
+    return waiting > 0 ? { label: `${waiting} waiting for you`, tone: "waiting" } : { label: "You're hosting", tone: "quiet" };
   }
   const isPublic = event.visibility === "public";
   switch (event.attendingStatus) {
     case "going":
-      return { label: "Going", color: colors.mint, bg: "rgba(78,205,196,0.15)" };
+      return { label: "Going", tone: "chosen" };
     case "pending":
-      return { label: "Pending", color: colors.warning, bg: "rgba(255,165,2,0.15)" };
+      return { label: "Waiting for the host", tone: "waiting" };
     case "maybe":
-      // Public events don't show Maybe badge; treat as "Going" if any response
-      return isPublic
-        ? { label: "Going", color: colors.mint, bg: "rgba(78,205,196,0.15)" }
-        : { label: "Maybe", color: colors.textMuted, bg: colors.surfaceLight };
+      return isPublic ? { label: "Going", tone: "chosen" } : { label: "Maybe", tone: "quiet" };
     case "cant":
-      if (event.declinedByHost) {
-        // Declined by host — show for both public and private
-        return { label: "Declined", color: colors.error, bg: "rgba(255,71,87,0.12)" };
-      }
-      // Public events don't show Not going badge; hide entirely
-      return isPublic ? undefined : { label: "Not going", color: colors.error, bg: "rgba(255,71,87,0.12)" };
+      if (event.declinedByHost) return { label: "Host said no", tone: "bad" };
+      return isPublic ? undefined : { label: "Not going", tone: "quiet" };
     default:
       return undefined;
   }

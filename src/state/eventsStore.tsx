@@ -1023,7 +1023,8 @@ export function EventsProvider({ children }: { children: ReactNode }) {
       .from("event_contributions")
       .select("*")
       .eq("event_id", eventId)
-      .order("created_at", { ascending: true });
+      .order("created_at", { ascending: true })
+      .order("id");
     return (data || []) as EventContribution[];
   }, []);
 
@@ -1057,7 +1058,7 @@ export function EventsProvider({ children }: { children: ReactNode }) {
   const unassignContributionsForUser = useCallback(async (eventId: string, userPhone: string) => {
     const { error } = await supabase
       .from("event_contributions")
-      .update({ assigned_user_phone: null })
+      .update({ assigned_user_phone: null, status: "open" })
       .eq("event_id", eventId)
       .eq("assigned_user_phone", userPhone);
     if (error) throw error;
@@ -1076,7 +1077,7 @@ export function EventsProvider({ children }: { children: ReactNode }) {
     if (staleIds.length === 0) return;
     const { error: uerr } = await supabase
       .from("event_contributions")
-      .update({ assigned_user_phone: null })
+      .update({ assigned_user_phone: null, status: "open" })
       .in("id", staleIds);
     if (uerr) throw uerr;
   }, []);

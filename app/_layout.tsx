@@ -1,18 +1,28 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { View, ActivityIndicator } from "react-native";
-import { Stack, Redirect, useSegments, useRootNavigationState } from "expo-router";
+import { View } from "react-native";
+import { Stack, Redirect, useGlobalSearchParams, useSegments, useRootNavigationState } from "expo-router";
 import { EventsProvider } from "../src/state/eventsStore";
 import { FavoritesProvider } from "../src/state/favoritesStore";
 import { onboardingStore } from "../src/state/onboardingStore";
 import { syncCurrentProfileFromServer } from "../src/lib/auth";
 import { savePushTokenForUser } from "../src/lib/notifications";
 import { supabase } from "../src/lib/supabase";
+import { SideRail } from "../src/components/BottomNavBar";
+import { useLayout } from "../src/hooks/useLayout";
+import { LogoWord } from "../src/components/LogoWord";
+import { TestBar } from "../src/components/TestBar";
+import { NoticeHost } from "../src/components/ui/NoticeHost";
+import { DialogHost } from "../src/components/ui/DialogHost";
+import { TEST_BACKEND } from "../src/lib/testBackend";
 import { colors } from "../src/theme/colors";
+import { waitingInvite } from "../src/utils/inviteLink";
 
 function OnboardingGate({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [isOnboarded, setIsOnboarded] = useState(false);
   const segments = useSegments();
+  const { wide } = useLayout();
+  const { code } = useGlobalSearchParams<{ code?: string }>();
   const navigationState = useRootNavigationState();
   const pushTokenRegistrationAttempted = useRef(false);
   const prevInOnboarding = useRef<boolean | null>(null);
@@ -67,102 +77,45 @@ function OnboardingGate({ children }: { children: React.ReactNode }) {
           alignItems: "center",
         }}
       >
-        <ActivityIndicator size="large" color={colors.primary} />
+        <LogoWord size={96} />
       </View>
     );
   }
 
   if (!isOnboarded && !inOnboarding) {
+    if ((segments[0] as string) === "join" && typeof code === "string") waitingInvite.keep(code);
     return <Redirect href="/onboarding" />;
   }
   if (isOnboarded && inOnboarding) {
     return <Redirect href="/" />;
   }
 
-  return <>{children}</>;
+  // Forms have no rail: one click there would lose what was typed.
+  const parts = segments as string[];
+  const inForm = parts[0] === "events" && (parts[1] === "create" || parts[1] === "edit");
+  return (
+    <View style={{ flex: 1, flexDirection: "row" }}>
+      {wide && !inOnboarding && !inForm ? <SideRail /> : null}
+      <View style={{ flex: 1 }}>{children}</View>
+    </View>
+  );
 }
 
+/** Screens draw their own top bar, so the stack only decides how they come and go. */
 export default function RootLayout() {
   return (
     <EventsProvider>
       <FavoritesProvider>
-      <OnboardingGate>
-        <Stack
-          screenOptions={{
-            headerStyle: {
-              backgroundColor: colors.background,
-            },
-            headerTintColor: colors.text,
-            headerTitleStyle: {
-              fontWeight: "600",
-            },
-            headerShadowVisible: false,
-            headerBackTitle: "Back",
-            contentStyle: {
-              backgroundColor: colors.background,
-            },
-          }}
-        >
-          {/* Main screens */}
-          <Stack.Screen name="index" options={{ headerShown: false }} />
-          <Stack.Screen
-            name="profile"
-            options={{ title: "Profile", headerBackTitle: "Home" }}
-          />
-          <Stack.Screen
-            name="profile/edit"
-            options={{ title: "Edit profile", headerBackTitle: "Profile" }}
-          />
-          <Stack.Screen
-            name="profile/saved"
-            options={{ title: "Saved", headerBackTitle: "Profile" }}
-          />
-          <Stack.Screen
-            name="profile/about"
-            options={{ title: "About", headerBackTitle: "Profile" }}
-          />
-          <Stack.Screen
-            name="events/index"
-            options={{ title: "Events", headerBackTitle: "Home" }}
-          />
-          <Stack.Screen
-            name="events/create"
-            options={{ title: "Create Event", headerBackTitle: "Events" }}
-          />
-          <Stack.Screen
-            name="events/[id]"
-            options={{
-              title: "",
-              headerBackTitle: "Events",
-              headerTransparent: true,
-              contentStyle: { backgroundColor: "transparent" },
-            }}
-          />
-          <Stack.Screen
-            name="events/hosting"
-            options={{ title: "Hosting", headerBackTitle: "Events" }}
-          />
-          <Stack.Screen
-            name="events/going"
-            options={{ title: "Going / Pending", headerBackTitle: "Events" }}
-          />
-          <Stack.Screen
-            name="events/edit/[id]"
-            options={{ title: "Edit event", headerBackTitle: "Back" }}
-          />
-          <Stack.Screen
-            name="discover"
-            options={{ title: "Discover", headerBackTitle: "Home" }}
-          />
-
-          {/* Onboarding screens */}
-          <Stack.Screen name="onboarding/index" options={{ headerShown: false }} />
-          <Stack.Screen name="onboarding/value-props" options={{ headerShown: false }} />
-          <Stack.Screen name="onboarding/phone" options={{ headerShown: false }} />
-          <Stack.Screen name="onboarding/verify" options={{ headerShown: false }} />
-          <Stack.Screen name="onboarding/profile" options={{ headerShown: false }} />
-        </Stack>
-      </OnboardingGate>
+        <View style={{ flex: 1, backgroundColor: colors.background }}>
+          {TEST_BACKEND ? <TestBar /> : null}
+          <View style={{ flex: 1 }}>
+            <OnboardingGate>
+              <Stack screenOptions={{ headerShown: false, title: "Gthrz", contentStyle: { backgroundColor: colors.background } }} />
+            </OnboardingGate>
+          </View>
+          <NoticeHost />
+          <DialogHost />
+        </View>
       </FavoritesProvider>
     </EventsProvider>
   );

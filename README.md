@@ -1,7 +1,7 @@
 # Gthrz
 
 
-Gthrz is a privacy-first mobile application for creating, joining, and managing social events.
+Gthrz is a privacy-first app, for phones and the browser, for creating, joining, and managing social events.
 
 Built with **React Native**, **Expo**, **TypeScript**, **Supabase**, and **OpenAI**, it focuses on secure event management, realtime collaboration, and AI-assisted planning while giving hosts fine-grained control over guest privacy and event visibility.
 
@@ -10,7 +10,7 @@ Built with **React Native**, **Expo**, **TypeScript**, **Supabase**, and **OpenA
 ## Highlights
 
 - 🤖 AI Smart Planner powered by OpenAI
-- 📱 Cross-platform mobile app built with React Native & Expo
+- 📱 One codebase for iOS, Android and the web, built with React Native & Expo
 - 🔐 Phone OTP authentication with Supabase
 - ⚡ Realtime synchronization using Supabase Realtime
 - 📍 Fine-grained privacy and location controls
@@ -24,10 +24,11 @@ Smart Planner is an AI-assisted event planning workflow designed to help hosts c
 
 Rather than completing the event form automatically, Smart Planner generates structured suggestions for individual fields. Users review and accept each suggestion independently, keeping full control over the final event.
 
-| Generate | Describe | Review |
-|-----------|----------|--------|
-| <img src="assets/screenshots/ai-planner-start.png" width="250"> | <img src="assets/screenshots/ai-planner-prompt.png" width="250"> | <img src="assets/screenshots/ai-planner-suggestions.png" width="250"> |
-| Launch Start Smart Planner from the event form. | Describe the event in natural language. | Review and Accept individual suggestions while remaining in control. |
+<p align="center">
+  <img src="assets/screenshots/ai-planner-prompt.png" width="250">
+</p>
+
+Open Smart Planner from the event form, describe the event in your own words, then take or ignore each suggestion.
 
 ### Smart Planner can suggest
 
@@ -220,7 +221,9 @@ app/                    Screens and navigation
 src/components/         Shared UI components
 src/state/              Event, onboarding, and favourites state
 src/lib/                Authentication, Supabase, realtime, notifications
+src/brand/              Sets event names in the style of the logo
 src/theme/              Design system
+test-backend/           In-browser database for the test version
 supabase/functions/     Edge Functions
 supabase/migrations/    Database migrations and RLS policies
 ```
@@ -287,6 +290,24 @@ Or run Expo directly:
 ```bash
 npx expo start --tunnel --go
 ```
+
+### In a browser
+
+```bash
+npm run web
+```
+
+To try the app with nothing set up, run the test version. It needs no Supabase project and no login: a small Postgres runs inside the page with the real schema and privacy rules, filled with made-up events. The bar at the top switches between a host and a guest. The login code is `123456`.
+
+```bash
+npm run web:test
+```
+
+`npm run build:web` builds the web version into `dist/`. The test version can't be built for production: the build stops if both are asked for.
+
+Set `EXPO_PUBLIC_WEB_URL` to the address of your web version so invites sent from the phone app include a link.
+
+### Checks
 
 Run the TypeScript type checker:
 

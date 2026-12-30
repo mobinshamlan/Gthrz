@@ -1,6 +1,7 @@
 /**
  * Lineup start/end times: stored as "HH:mm" (24h), displayed as 12h AM/PM.
  */
+import { formatTime } from "./formatEventDate";
 
 /** Parse "HH:mm" (24h) to a Date (today at that time). Handles invalid/empty. */
 export function parseTime24ToDate(hhmm: string | undefined): Date {
@@ -26,11 +27,11 @@ export function dateToTime24(d: Date): string {
   return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 }
 
-/** Format "HH:mm" to 12h display e.g. "10:00 PM". */
+/** Format "HH:mm" to 12h display e.g. "10 PM". */
 export function formatTime24ToDisplay(hhmm: string | undefined): string {
   if (!hhmm || !/^\d{1,2}:\d{2}$/.test(hhmm.trim())) return "";
   const d = parseTime24ToDate(hhmm);
-  return d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", hour12: true });
+  return formatTime(d);
 }
 
 /** Compare two "HH:mm" strings. Returns true if end > start (same day). */
@@ -41,7 +42,7 @@ export function isEndAfterStart(startTime: string | undefined, endTime: string |
   return e > s;
 }
 
-/** Format lineup time range for display, e.g. "10:00 PM → 2:00 AM (next day)". Shows "(next day)" only when offset === 1. */
+/** Format lineup time range for display, e.g. "10 PM to 2 AM (next day)". Shows "(next day)" only when offset === 1. */
 export function formatLineupTimeRange(
   startTime: string | undefined,
   endTime: string | undefined,
@@ -53,5 +54,5 @@ export function formatLineupTimeRange(
   if (!start) return end;
   if (!end) return start;
   const suffix = endDayOffset === 1 ? " (next day)" : "";
-  return `${start} → ${end}${suffix}`;
+  return `${start} to ${end}${suffix}`;
 }

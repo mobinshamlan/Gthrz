@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { TEST_BACKEND, testBackendFetch } from "./testBackend";
 
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
@@ -30,6 +31,7 @@ if (!supabaseUrl.startsWith("https://") && !supabaseUrl.startsWith("http://")) {
 }
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+  ...(TEST_BACKEND ? { global: { fetch: testBackendFetch } } : null),
   auth: {
     storage: AsyncStorage,
     autoRefreshToken: true,

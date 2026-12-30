@@ -1,25 +1,9 @@
-import { useState, useCallback, useEffect } from "react";
-import {
-  View,
-  Text,
-  ScrollView,
-  TextInput,
-  ActivityIndicator,
-  Pressable,
-} from "react-native";
-import { router, useLocalSearchParams, Stack, useFocusEffect } from "expo-router";
-import { useEvents, type Event } from "../../src/state/eventsStore";
+import { useCallback, useEffect, useState } from "react";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { EventListScreen } from "../../src/components/EventListScreen";
+import type { SortOption } from "../../src/components/SortSheet";
 import { onboardingStore } from "../../src/state/onboardingStore";
-import { StackScreenTopBar } from "../../src/components/StackScreenTopBar";
-import { EventCard } from "../../src/components/EventCard";
-import { SortSheet, type SortOption } from "../../src/components/SortSheet";
-import { AppButton } from "../../src/components/AppButton";
-import { colors } from "../../src/theme/colors";
-import { spacing } from "../../src/theme/spacing";
-import { radius } from "../../src/theme/radius";
-import { typography } from "../../src/theme/typography";
-import { formatEventDateForCards } from "../../src/utils/formatEventDate";
-import { getEventStatusPill } from "../../src/utils/eventStatusPill";
+import { useEvents, type Event } from "../../src/state/eventsStore";
 import { areSamePhone } from "../../src/utils/phone";
 
 type Segment = "upcoming" | "past";
@@ -35,7 +19,6 @@ export default function HostingScreen() {
   const [userPhone, setUserPhone] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState<SortOption>(defaultSort);
-  const [showSortModal, setShowSortModal] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -76,163 +59,28 @@ export default function HostingScreen() {
   const upcomingActiveCount = sorted.filter((e) => e.status !== "cancelled").length;
   const countLabel =
     segmentVal === "upcoming"
-      ? `${upcomingActiveCount} upcoming event${upcomingActiveCount === 1 ? "" : "s"}`
+      ? `${upcomingActiveCount} coming up${sorted.length > upcomingActiveCount ? `, ${sorted.length - upcomingActiveCount} cancelled` : ""}`
       : `${sorted.length} event${sorted.length === 1 ? "" : "s"}`;
 
-  const handleEventPress = (event: Event) => {
-    router.push({
-      pathname: "/events/[id]",
-      params: {
-        id: event.id,
-        title: event.title,
-        dateTime: event.dateTime,
-        location: event.location || "",
-        details: event.details || "",
-        capacity: event.capacity || "",
-      },
-    });
-  };
-
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <Stack.Screen options={{ headerShown: false }} />
-      <StackScreenTopBar title="Hosting" onBack={() => router.back()} />
-      <ScrollView
-        contentContainerStyle={{
-          flexGrow: 1,
-          paddingTop: spacing.md,
-          paddingHorizontal: spacing.xxl,
-          paddingBottom: spacing.xxxxl,
-        }}
-        showsVerticalScrollIndicator={false}
-        style={{ flex: 1, backgroundColor: colors.background }}
-      >
-        {/* Count under title */}
-        {!loading && (
-          <Text
-            style={{
-              fontSize: typography.sizes.sm,
-              color: colors.textMuted,
-              marginBottom: spacing.lg,
-            }}
-          >
-            {countLabel}
-          </Text>
-        )}
-
-        {/* Search + Sort row (same as Saved) */}
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "stretch",
-            gap: spacing.md,
-            marginBottom: spacing.xl,
-          }}
-        >
-          <View style={{ flex: 1, minHeight: 44 }}>
-            <TextInput
-              placeholder="Search by title..."
-              placeholderTextColor={colors.textDim}
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-              style={{
-                backgroundColor: colors.surfaceLight,
-                borderRadius: radius.md,
-                paddingVertical: spacing.md,
-                paddingHorizontal: spacing.lg,
-                fontSize: typography.sizes.md,
-                color: colors.text,
-                minHeight: 44,
-                borderWidth: 0,
-              }}
-            />
-          </View>
-          <Pressable
-            onPress={() => setShowSortModal(true)}
-            style={({ pressed }) => ({
-              width: 44,
-              minWidth: 44,
-              height: 44,
-              borderRadius: radius.full,
-              backgroundColor: colors.surfaceLight,
-              alignItems: "center",
-              justifyContent: "center",
-              opacity: pressed ? 0.7 : 1,
-              borderWidth: 1,
-              borderColor: colors.border,
-            })}
-          >
-            <Text style={{ fontSize: 18, color: colors.textMuted }}>⇅</Text>
-          </Pressable>
-        </View>
-
-        {loading && (
-          <View style={{ paddingVertical: spacing.xxxxl, alignItems: "center" }}>
-            <ActivityIndicator color={colors.primary} />
-          </View>
-        )}
-
-        {!loading && sorted.length === 0 && (
-          <View
-            style={{
-              marginTop: spacing.xxl,
-              paddingVertical: spacing.xxl,
-              paddingHorizontal: spacing.xl,
-              borderRadius: radius.lg,
-              borderWidth: 0.5,
-              borderColor: colors.border,
-              backgroundColor: colors.surface,
-              alignItems: "center",
-            }}
-          >
-            <Text
-              style={{
-                fontSize: typography.sizes.lg,
-                fontWeight: typography.weights.semibold,
-                color: colors.text,
-                marginBottom: spacing.sm,
-              }}
-            >
-              No hosted events yet
-            </Text>
-            <AppButton
-              title="Create an event"
-              onPress={() => router.push("/events/create")}
-              variant="coral"
-              size="md"
-              style={{ marginTop: spacing.sm }}
-            />
-          </View>
-        )}
-
-        {!loading &&
-          sorted.map((event) => (
-            <View key={event.id} style={{ marginBottom: spacing.lg, opacity: isPast ? 0.55 : 1 }}>
-              <EventCard
-                eventId={event.id}
-                title={event.title}
-                dateTime={formatEventDateForCards(event.dateTime)}
-                eventType={event.eventType}
-                coverKey={event.coverKey}
-                coverUrl={event.coverUrl}
-                onPress={() => handleEventPress(event)}
-                statusPill={userPhone ? getEventStatusPill(event, userPhone) : undefined}
-                cancelled={event.status === "cancelled"}
-                width="100%"
-                isHost={areSamePhone(event.hostPhone, userPhone)}
-                pendingRsvpCount={event.pendingRsvpCount}
-              />
-            </View>
-          ))}
-      </ScrollView>
-
-      <SortSheet
-        visible={showSortModal}
-        onClose={() => setShowSortModal(false)}
-        value={sortBy}
-        onSelect={setSortBy}
-        showCancelledOption
-      />
-    </View>
+    <EventListScreen
+      title="Hosting"
+      events={sorted}
+      userPhone={userPhone}
+      loading={loading}
+      past={isPast}
+      countLabel={countLabel}
+      search={searchQuery}
+      onSearch={setSearchQuery}
+      sort={sortBy}
+      usualSort={defaultSort}
+      onSort={setSortBy}
+      sortSheet={{ showCancelledOption: true }}
+      empty={{
+        title: "Your first event",
+        text: "Pick a photo, a name and a time. You can invite people a minute later.",
+        action: { label: "Create an event", icon: "add", onPress: () => router.push("/events/create") },
+      }}
+    />
   );
 }

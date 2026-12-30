@@ -1,36 +1,11 @@
-import { useState, useCallback } from "react";
-import {
-  View,
-  Text,
-  ScrollView,
-  TextInput,
-  ActivityIndicator,
-  Pressable,
-} from "react-native";
-import { router, Stack, useFocusEffect } from "expo-router";
-import { StackScreenTopBar } from "../../src/components/StackScreenTopBar";
+import { useCallback, useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { EventListScreen } from "../../src/components/EventListScreen";
+import type { SortOption } from "../../src/components/SortSheet";
 import { useEvents, type Event } from "../../src/state/eventsStore";
 import { useFavorites } from "../../src/state/favoritesStore";
 import { onboardingStore } from "../../src/state/onboardingStore";
-import { EventCard } from "../../src/components/EventCard";
-import { SortSheet, type SortOption } from "../../src/components/SortSheet";
-import { colors } from "../../src/theme/colors";
-import { spacing } from "../../src/theme/spacing";
-import { radius } from "../../src/theme/radius";
-import { typography } from "../../src/theme/typography";
-import { formatEventDateForCards } from "../../src/utils/formatEventDate";
-import { getEventStatusPill } from "../../src/utils/eventStatusPill";
 import { compareEventsDefaultChronological } from "../../src/utils/eventListOrdering";
-
-/** Compare stored phones regardless of + prefix / formatting. */
-function samePhoneIdentity(a: string | null | undefined, b: string | null | undefined): boolean {
-  if (a == null || b == null) return false;
-  const digits = (s: string) => s.replace(/\D/g, "");
-  const da = digits(a);
-  const db = digits(b);
-  if (da.length === 0 || db.length === 0) return false;
-  return da === db;
-}
 
 export default function SavedScreen() {
   const { favoriteIds } = useFavorites();
@@ -39,7 +14,6 @@ export default function SavedScreen() {
   const [userPhone, setUserPhone] = useState<string>("");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState<SortOption>("soonest");
-  const [showSortModal, setShowSortModal] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useFocusEffect(
@@ -87,141 +61,22 @@ export default function SavedScreen() {
     return tB - tA;
   });
 
-  const handleEventPress = (event: Event) => {
-    router.push({
-      pathname: "/events/[id]",
-      params: { id: event.id },
-    });
-  };
-
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <Stack.Screen options={{ headerShown: false }} />
-      <StackScreenTopBar title="Saved" onBack={() => router.back()} />
-      <ScrollView
-        contentContainerStyle={{
-          flexGrow: 1,
-          paddingTop: spacing.md,
-          paddingHorizontal: spacing.xxl,
-          paddingBottom: spacing.xxxxl,
-        }}
-        showsVerticalScrollIndicator={false}
-        style={{ flex: 1, backgroundColor: colors.background }}
-      >
-        {/* Search + Sort row */}
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "stretch",
-            gap: spacing.md,
-            marginBottom: spacing.xl,
-          }}
-        >
-          <View style={{ flex: 1, minHeight: 44 }}>
-            <TextInput
-              placeholder="Search by title..."
-              placeholderTextColor={colors.textDim}
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-              style={{
-                backgroundColor: colors.surfaceLight,
-                borderRadius: radius.md,
-                paddingVertical: spacing.md,
-                paddingHorizontal: spacing.lg,
-                fontSize: typography.sizes.md,
-                color: colors.text,
-                minHeight: 44,
-                borderWidth: 0,
-              }}
-            />
-          </View>
-          <Pressable
-            onPress={() => setShowSortModal(true)}
-            style={({ pressed }) => ({
-              width: 44,
-              minWidth: 44,
-              height: 44,
-              borderRadius: radius.full,
-              backgroundColor: colors.surfaceLight,
-              alignItems: "center",
-              justifyContent: "center",
-              opacity: pressed ? 0.7 : 1,
-              borderWidth: 1,
-              borderColor: colors.border,
-            })}
-          >
-            <Text style={{ fontSize: 18, color: colors.textMuted }}>⇅</Text>
-          </Pressable>
-        </View>
-
-        {loading && (
-          <View style={{ paddingVertical: spacing.xxxxl, alignItems: "center" }}>
-            <ActivityIndicator color={colors.primary} />
-          </View>
-        )}
-
-        {!loading && sorted.length === 0 && (
-          <View
-            style={{
-              marginTop: spacing.xxl,
-              paddingVertical: spacing.xxl,
-              paddingHorizontal: spacing.xl,
-              borderRadius: radius.lg,
-              borderWidth: 0.5,
-              borderColor: colors.border,
-              backgroundColor: colors.surface,
-              alignItems: "center",
-            }}
-          >
-            <Text
-              style={{
-                fontSize: typography.sizes.lg,
-                fontWeight: typography.weights.semibold,
-                color: colors.text,
-                marginBottom: spacing.sm,
-              }}
-            >
-              No saved events yet
-            </Text>
-            <Text
-              style={{
-                fontSize: typography.sizes.sm,
-                color: colors.textMuted,
-                textAlign: "center",
-              }}
-            >
-              Tap the heart on an event to save it.
-            </Text>
-          </View>
-        )}
-
-        {!loading &&
-          sorted.map((event) => (
-            <View key={event.id} style={{ marginBottom: spacing.lg }}>
-              <EventCard
-                eventId={event.id}
-                title={event.title}
-                dateTime={formatEventDateForCards(event.dateTime)}
-                eventType={event.eventType}
-                coverKey={event.coverKey}
-                coverUrl={event.coverUrl}
-                onPress={() => handleEventPress(event)}
-                statusPill={userPhone ? getEventStatusPill(event, userPhone) : undefined}
-                cancelled={event.status === "cancelled"}
-                isHost={samePhoneIdentity(event.hostPhone, userPhone)}
-                width="100%"
-                pendingRsvpCount={event.pendingRsvpCount}
-              />
-            </View>
-          ))}
-      </ScrollView>
-
-      <SortSheet
-        visible={showSortModal}
-        onClose={() => setShowSortModal(false)}
-        value={sortBy}
-        onSelect={setSortBy}
-      />
-    </View>
+    <EventListScreen
+      title="Saved"
+      events={sorted}
+      userPhone={userPhone}
+      loading={loading}
+      search={searchQuery}
+      onSearch={setSearchQuery}
+      sort={sortBy}
+      usualSort="soonest"
+      onSort={setSortBy}
+      empty={{
+        title: "Nothing saved",
+        text: "Tap the heart on an event and it waits for you here.",
+        action: { label: "Discover events", icon: "search", onPress: () => router.replace("/discover") },
+      }}
+    />
   );
 }

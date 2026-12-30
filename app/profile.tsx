@@ -1,48 +1,28 @@
-import { useState, useCallback } from "react";
-import {
-  View,
-  Text,
-  ScrollView,
-  ActivityIndicator,
-  Image,
-  Alert,
-  Pressable,
-  Dimensions,
-} from "react-native";
-import { router, useFocusEffect, Stack } from "expo-router";
-import { Screen } from "../src/components/Screen";
-import { HeaderTextButton } from "../src/components/HeaderTextButton";
-import { StackScreenTopBar } from "../src/components/StackScreenTopBar";
+import { useCallback, useState } from "react";
+import { Pressable, ScrollView, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { router, useFocusEffect } from "expo-router";
+import { AppButton, type IconName } from "../src/components/AppButton";
 import { EventCard } from "../src/components/EventCard";
 import { HomeSectionHeader } from "../src/components/HomeSectionHeader";
-import { onboardingStore, UserProfile } from "../src/state/onboardingStore";
-import { useEvents, type Event } from "../src/state/eventsStore";
-import { useFavorites } from "../src/state/favoritesStore";
+import { TabScreen, useTabPadding } from "../src/components/TabScreen";
+import { Avatar } from "../src/components/ui/Avatar";
+import { TitleMark } from "../src/components/ui/TitleMark";
+import { useLayout } from "../src/hooks/useLayout";
 import { signOut as authSignOut, syncCurrentProfileFromServer } from "../src/lib/auth";
 import { deactivatePushTokenForCurrentDevice } from "../src/lib/notifications";
+import { useEvents, type Event } from "../src/state/eventsStore";
+import { useFavorites } from "../src/state/favoritesStore";
+import { onboardingStore, type UserProfile } from "../src/state/onboardingStore";
 import { colors } from "../src/theme/colors";
 import { spacing } from "../src/theme/spacing";
-import { radius } from "../src/theme/radius";
 import { typography } from "../src/theme/typography";
-import { formatEventDateForCards } from "../src/utils/formatEventDate";
-import { getEventStatusPill } from "../src/utils/eventStatusPill";
-import { clearPreferencesForPhone, clearPreferences } from "../src/utils/preferences";
+import { Alert } from "../src/utils/alert";
+import { showNotice } from "../src/utils/notice";
 import { compareEventsDefaultChronological } from "../src/utils/eventListOrdering";
-
-const { width: SCREEN_WIDTH } = Dimensions.get("window");
-// Square tile: ~2 visible with a peek of the next
-const TILE_SIZE = Math.min(220, Math.floor(SCREEN_WIDTH * 0.58));
-const SECTION_GAP = spacing.xxl;
-
-/** Compare stored phones regardless of + prefix / formatting (must match host_phone vs PHONE_KEY). */
-function samePhoneIdentity(a: string | null | undefined, b: string | null | undefined): boolean {
-  if (a == null || b == null) return false;
-  const digits = (s: string) => s.replace(/\D/g, "");
-  const da = digits(a);
-  const db = digits(b);
-  if (da.length === 0 || db.length === 0) return false;
-  return da === db;
-}
+import { openEvent } from "../src/utils/openEvent";
+import { areSamePhone } from "../src/utils/phone";
+import { clearPreferences, clearPreferencesForPhone } from "../src/utils/preferences";
 
 export default function ProfileScreen() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -50,6 +30,8 @@ export default function ProfileScreen() {
   const [publicEvents, setPublicEvents] = useState<Event[]>([]);
   const { events, loading, fetchEvents, fetchPublicEvents } = useEvents();
   const { favoriteIds, reloadFavorites } = useFavorites();
+  const { wide, gutter, contentWidth } = useLayout();
+  const pad = useTabPadding();
 
   const nowMs = Date.now();
   const createdEvents =
@@ -59,7 +41,7 @@ export default function ProfileScreen() {
             (e) =>
               e.hostPhone != null &&
               String(e.hostPhone).trim() !== "" &&
-              samePhoneIdentity(e.hostPhone, phone)
+              areSamePhone(e.hostPhone, phone)
           )
           .sort((a, b) => compareEventsDefaultChronological(a, b, nowMs))
       : [];
@@ -86,16 +68,9 @@ export default function ProfileScreen() {
   );
 
   const fullName = profile
-    ? [profile.firstName, profile.lastName].filter(Boolean).join(" ") || "—"
-    : "—";
-  const displayPhone = phone || profile?.phone || "—";
-
-  const handleEventPress = (event: { id: string }) => {
-    router.push({
-      pathname: "/events/[id]",
-      params: { id: event.id },
-    });
-  };
+    ? [profile.firstName, profile.lastName].filter(Boolean).join(" ")
+    : "";
+  const displayPhone = phone || profile?.phone || "";
 
   const handleSignOut = async () => {
     const currentPhone = phone ?? (await onboardingStore.getPhone()) ?? "";
@@ -113,332 +88,145 @@ export default function ProfileScreen() {
   const handleResetRecommendations = async () => {
     const currentPhone = phone ?? (await onboardingStore.getPhone()) ?? "";
     await clearPreferences(currentPhone);
-    Alert.alert("Done", "Event preferences reset.");
+    showNotice("Suggestions reset");
   };
 
+  const cardWidth = wide ? 190 : 150;
+  const rail = (list: Event[]) => (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      decelerationRate="fast"
+      snapToInterval={cardWidth + spacing.lg}
+      style={{ marginHorizontal: -gutter }}
+      contentContainerStyle={{ gap: spacing.lg, paddingHorizontal: gutter }}
+    >
+      {list.map((event) => (
+        <EventCard
+          key={event.id}
+          event={event}
+          userPhone={phone ?? ""}
+          width={cardWidth}
+          past={new Date(event.dateTime).getTime() < nowMs}
+          onPress={() => openEvent(event)}
+        />
+      ))}
+    </ScrollView>
+  );
+
   return (
-    <Screen padding={false} topPadding={0}>
-      <Stack.Screen options={{ headerShown: false }} />
-      <StackScreenTopBar
-        title="Profile"
-        onBack={() => router.back()}
-        right={
-          <HeaderTextButton
-            label="Edit"
-            applyScreenEdgeInset={false}
-            onPress={() => router.push("/profile/edit")}
-          />
-        }
-      />
+    <TabScreen active="profile">
       <ScrollView
-        contentContainerStyle={{
-          paddingTop: spacing.xl,
-          paddingHorizontal: spacing.xxl,
-          paddingBottom: spacing.xxxxl,
-        }}
         showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ width: contentWidth, alignSelf: "center", paddingTop: pad.top, paddingBottom: pad.bottom, gap: spacing.xxxl }}
       >
-        {/* Identity block: avatar + name + phone */}
-        <View style={{ alignItems: "center", marginBottom: spacing.xxxl }}>
-          <View
-            style={{
-              width: 72,
-              height: 72,
-              borderRadius: 36,
-              backgroundColor: colors.surfaceLight,
-              justifyContent: "center",
-              alignItems: "center",
-              borderWidth: 1,
-              borderColor: colors.border,
-              overflow: "hidden",
-              marginBottom: spacing.md,
-            }}
-          >
-            {profile?.avatarUri ? (
-              <Image
-                source={{ uri: profile.avatarUri }}
-                style={{ width: "100%", height: "100%" }}
-                resizeMode="cover"
-              />
-            ) : (
-              <Text style={{ fontSize: 28, color: colors.textMuted }}>
-                {profile?.firstName?.charAt(0)?.toUpperCase() || "👤"}
-              </Text>
-            )}
+        <View style={{ gap: spacing.xl }}>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+            <Avatar name={fullName} uri={profile?.avatarUri} size={76} />
+            <AppButton title="Edit profile" icon="create-outline" variant="secondary" size="sm" onPress={() => router.push("/profile/edit")} />
           </View>
-          <Text
-            style={{
-              fontSize: typography.sizes.xxl,
-              fontWeight: typography.weights.bold,
-              color: colors.text,
-              letterSpacing: -0.4,
-              marginBottom: 4,
-            }}
-            numberOfLines={1}
-          >
-            {fullName}
-          </Text>
-          <Text
-            style={{
-              fontSize: typography.sizes.sm,
-              color: colors.textMuted,
-            }}
-          >
-            {displayPhone}
-          </Text>
+          <View style={{ gap: spacing.md }}>
+            <TitleMark
+              title={fullName || "Your name"}
+              role="header"
+              width={wide ? 520 : contentWidth}
+              minHeight={90}
+              maxHeight={150}
+              color={fullName ? colors.text : colors.textDim}
+            />
+            {displayPhone ? <Text style={{ fontSize: typography.sizes.md, color: colors.textMuted }}>{displayPhone}</Text> : null}
+          </View>
         </View>
 
-        {/* Saved */}
-        <View style={{ marginBottom: SECTION_GAP }}>
+        <View style={{ gap: spacing.md }}>
           <HomeSectionHeader
             title="Saved"
-            action={
-              savedEvents.length > 0
-                ? { label: "See all", onPress: () => router.push("/profile/saved") }
-                : undefined
-            }
+            action={savedEvents.length > 0 ? { label: "See all", onPress: () => router.push("/profile/saved") } : undefined}
           />
-          {savedEvents.length === 0 ? (
-            <View
-              style={{
-                paddingVertical: spacing.lg,
-                paddingHorizontal: spacing.lg,
-                borderRadius: radius.lg,
-                borderWidth: 0.5,
-                borderColor: colors.border,
-                backgroundColor: colors.surface,
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "space-between",
-              }}
-            >
-              <Text style={{ fontSize: typography.sizes.sm, color: colors.textMuted }}>
-                No saved events yet.
-              </Text>
-              <Pressable
-                onPress={() => router.push("/discover")}
-                style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
-              >
-                <Text
-                  style={{
-                    fontSize: typography.sizes.sm,
-                    fontWeight: typography.weights.medium,
-                    color: colors.primary,
-                  }}
-                >
-                  Explore
-                </Text>
-              </Pressable>
-            </View>
+          {savedEvents.length > 0 ? (
+            rail(savedEvents)
           ) : (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              snapToInterval={TILE_SIZE + spacing.md}
-              decelerationRate="fast"
-              contentContainerStyle={{ gap: spacing.md, paddingRight: spacing.xxl }}
-            >
-              {savedEvents.map((event) => (
-                <EventCard
-                  key={event.id}
-                  eventId={event.id}
-                  title={event.title}
-                  dateTime={formatEventDateForCards(event.dateTime)}
-                  eventType={event.eventType}
-                  coverKey={event.coverKey}
-                  coverUrl={event.coverUrl}
-                  onPress={() => handleEventPress(event)}
-                  statusPill={phone ? getEventStatusPill(event, phone) : undefined}
-                  cancelled={event.status === "cancelled"}
-                  isHost={phone != null ? samePhoneIdentity(event.hostPhone, phone) : false}
-                  width={TILE_SIZE}
-                  posterHeight={TILE_SIZE}
-                  hideTypeChip
-                  pendingRsvpCount={event.pendingRsvpCount}
-                />
-              ))}
-            </ScrollView>
+            <Hint text="Tap the heart on an event to keep it here." action="Discover events" onPress={() => router.replace("/discover")} />
           )}
         </View>
 
-        {/* Events you created */}
-        <View style={{ marginBottom: SECTION_GAP }}>
+        <View style={{ gap: spacing.md }}>
           <HomeSectionHeader
-            title="Events you created"
-            action={
-              createdEvents.length > 3
-                ? { label: "See all", onPress: () => router.push("/events/hosting") }
-                : undefined
+            title="Hosted by you"
+            action={createdEvents.length > 3 ? { label: "See all", onPress: () => router.push("/events/hosting") } : undefined}
+          />
+          {createdEvents.length > 0 ? (
+            rail(createdEvents.slice(0, 6))
+          ) : loading ? null : (
+            <Hint text="You have not hosted anything yet." action="Create an event" onPress={() => router.push("/events/create")} />
+          )}
+        </View>
+
+        <View style={{ maxWidth: 560 }}>
+          <SettingRow
+            icon="sparkles-outline"
+            label="Reset event suggestions"
+            onPress={() =>
+              Alert.alert("Reset event suggestions?", "Home forgets what you like and learns again from what you open.", [
+                { text: "Keep them", style: "cancel" },
+                { text: "Reset", style: "destructive", onPress: () => void handleResetRecommendations() },
+              ])
             }
           />
-          {loading && (
-            <View style={{ paddingVertical: spacing.xxl, alignItems: "center" }}>
-              <ActivityIndicator size="small" color={colors.primary} />
-            </View>
-          )}
-          {!loading && createdEvents.length === 0 && (
-            <View
-              style={{
-                paddingVertical: spacing.lg,
-                paddingHorizontal: spacing.lg,
-                borderRadius: radius.lg,
-                borderWidth: 0.5,
-                borderColor: colors.border,
-                backgroundColor: colors.surface,
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "space-between",
-              }}
-            >
-              <Text style={{ fontSize: typography.sizes.sm, color: colors.textMuted }}>
-                No events yet.
-              </Text>
-              <Pressable
-                onPress={() => router.push("/events/create")}
-                style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
-              >
-                <Text
-                  style={{
-                    fontSize: typography.sizes.sm,
-                    fontWeight: typography.weights.medium,
-                    color: colors.primary,
-                  }}
-                >
-                  Create one
-                </Text>
-              </Pressable>
-            </View>
-          )}
-          {!loading && createdEvents.length > 0 && (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              snapToInterval={TILE_SIZE + spacing.md}
-              decelerationRate="fast"
-              contentContainerStyle={{ gap: spacing.md, paddingRight: spacing.xxl }}
-            >
-              {createdEvents.slice(0, 3).map((event) => (
-                <EventCard
-                  key={event.id}
-                  eventId={event.id}
-                  title={event.title}
-                  dateTime={formatEventDateForCards(event.dateTime)}
-                  eventType={event.eventType}
-                  coverKey={event.coverKey}
-                  coverUrl={event.coverUrl}
-                  onPress={() => handleEventPress(event)}
-                  statusPill={phone ? getEventStatusPill(event, phone) : undefined}
-                  cancelled={event.status === "cancelled"}
-                  width={TILE_SIZE}
-                  posterHeight={TILE_SIZE}
-                  hideTypeChip
-                  isHost
-                  pendingRsvpCount={event.pendingRsvpCount}
-                />
-              ))}
-            </ScrollView>
-          )}
-        </View>
-
-        {/* Settings */}
-        <View style={{ marginBottom: SECTION_GAP }}>
-          <Text
-            style={{
-              fontSize: typography.sizes.xs,
-              fontWeight: typography.weights.semibold,
-              color: colors.textDim,
-              letterSpacing: 1.2,
-              textTransform: "uppercase",
-              marginBottom: spacing.sm,
-            }}
-          >
-            Preferences
-          </Text>
-          <View
-            style={{
-              backgroundColor: colors.surface,
-              borderRadius: radius.lg,
-              borderWidth: 0.5,
-              borderColor: colors.border,
-              overflow: "hidden",
-              marginBottom: spacing.md,
-            }}
-          >
-            <Pressable
-              onPress={handleResetRecommendations}
-              style={({ pressed }) => ({
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "space-between",
-                paddingVertical: spacing.lg,
-                paddingHorizontal: spacing.lg,
-                opacity: pressed ? 0.7 : 1,
-              })}
-            >
-              <Text style={{ fontSize: typography.sizes.md, color: colors.text }}>
-                Reset event preferences
-              </Text>
-              <Text style={{ fontSize: typography.sizes.lg, color: colors.textDim }}>›</Text>
-            </Pressable>
-          </View>
-
-          <Text
-            style={{
-              fontSize: typography.sizes.xs,
-              fontWeight: typography.weights.semibold,
-              color: colors.textDim,
-              letterSpacing: 1.2,
-              textTransform: "uppercase",
-              marginBottom: spacing.sm,
-            }}
-          >
-            Account
-          </Text>
-          <View
-            style={{
-              backgroundColor: colors.surface,
-              borderRadius: radius.lg,
-              borderWidth: 0.5,
-              borderColor: colors.border,
-              overflow: "hidden",
-            }}
-          >
-            <Pressable
-              onPress={() => router.push("/profile/about")}
-              style={({ pressed }) => ({
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "space-between",
-                paddingVertical: spacing.lg,
-                paddingHorizontal: spacing.lg,
-                opacity: pressed ? 0.7 : 1,
-              })}
-            >
-              <Text style={{ fontSize: typography.sizes.md, color: colors.text }}>
-                About
-              </Text>
-              <Text style={{ fontSize: typography.sizes.lg, color: colors.textDim }}>›</Text>
-            </Pressable>
-            <View style={{ height: 0.5, backgroundColor: colors.border, marginHorizontal: spacing.lg }} />
-            <Pressable
-              onPress={handleSignOut}
-              style={({ pressed }) => ({
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "space-between",
-                paddingVertical: spacing.lg,
-                paddingHorizontal: spacing.lg,
-                opacity: pressed ? 0.7 : 1,
-              })}
-            >
-              <Text style={{ fontSize: typography.sizes.md, color: colors.error }}>
-                Sign out
-              </Text>
-              <Text style={{ fontSize: typography.sizes.lg, color: colors.textDim }}>›</Text>
-            </Pressable>
-          </View>
+          <SettingRow icon="information-circle-outline" label="About Gthrz" onPress={() => router.push("/profile/about")} opens />
+          <SettingRow
+            icon="log-out-outline"
+            label="Sign out"
+            danger
+            onPress={() =>
+              Alert.alert("Sign out?", "You can come back with the same phone number.", [
+                { text: "Stay", style: "cancel" },
+                { text: "Sign out", style: "destructive", onPress: () => void handleSignOut() },
+              ])
+            }
+          />
         </View>
       </ScrollView>
-    </Screen>
+    </TabScreen>
+  );
+}
+
+function Hint({ text, action, onPress }: { text: string; action: string; onPress: () => void }) {
+  return (
+    <View style={{ gap: spacing.md, alignItems: "flex-start" }}>
+      <Text style={{ fontSize: typography.sizes.md, lineHeight: 23, color: colors.textMuted }}>{text}</Text>
+      <AppButton title={action} variant="secondary" size="sm" onPress={onPress} />
+    </View>
+  );
+}
+
+interface SettingRowProps {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+  opens?: boolean;
+  danger?: boolean;
+}
+
+function SettingRow({ icon, label, onPress, opens, danger }: SettingRowProps) {
+  const color = danger ? colors.error : colors.text;
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => ({
+        minHeight: 56,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: spacing.lg,
+        borderTopWidth: 1,
+        borderTopColor: colors.border,
+        opacity: pressed ? 0.6 : 1,
+      })}
+    >
+      <Ionicons name={icon} size={21} color={danger ? colors.error : colors.textMuted} />
+      <Text style={{ flex: 1, fontSize: typography.sizes.md, color }}>{label}</Text>
+      {opens ? <Ionicons name="chevron-forward" size={18} color={colors.textDim} /> : null}
+    </Pressable>
   );
 }

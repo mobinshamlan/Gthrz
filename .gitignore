@@ -71,3 +71,6 @@ APP_GROUND_TRUTH.md
 
 .mcp.json
 .vscode/
+# in-browser test backend, copied in by scripts/test-backend.js
+/public/test-backend/
+.vercel/

@@ -1,9 +1,12 @@
+/** Small corners, like the blocks of the logo. Photos stay almost square. */
 export const radius = {
-  xs: 4,
-  sm: 8,
-  md: 12,
-  lg: 16,
-  xl: 20,
-  xxl: 24,
+  xs: 2,
+  sm: 4,
+  md: 6,
+  lg: 8,
+  xl: 10,
+  xxl: 14,
+  /** The panel that slides over an event's photo */
+  panel: 24,
   full: 9999,
 };
