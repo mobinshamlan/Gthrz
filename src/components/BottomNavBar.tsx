@@ -1,7 +1,6 @@
 import { Pressable, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { router, usePathname } from "expo-router";
-import { BlurView } from "expo-blur";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { RAIL_WIDTH } from "../hooks/useLayout";
 import { colors } from "../theme/colors";
@@ -37,15 +36,13 @@ export const BOTTOM_BAR_HEIGHT = 62;
 export function BottomNavBar({ active }: { active: MainTab }) {
   const insets = useSafeAreaInsets();
   return (
-    <BlurView
-      intensity={50}
-      tint="dark"
+    <View
       style={{
         position: "absolute",
         left: 0,
         right: 0,
         bottom: 0,
-        backgroundColor: "rgba(20, 18, 19, 0.82)",
+        backgroundColor: colors.background,
         borderTopWidth: 1,
         borderTopColor: colors.border,
         paddingBottom: insets.bottom,
@@ -94,7 +91,7 @@ export function BottomNavBar({ active }: { active: MainTab }) {
           );
         })}
       </View>
-    </BlurView>
+    </View>
   );
 }
 
