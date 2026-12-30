@@ -18,6 +18,7 @@
  * - upsertProfile({ phone, fullName?, avatarUrl? }), fetchProfile(phone) — Supabase profiles by phone.
  * - syncCurrentProfileFromServer() — refresh current user profile from Supabase into local cache (server wins).
  */
+import { readLocalFile } from "../utils/readLocalFile";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { supabase } from "./supabase";
 import { onboardingStore } from "../state/onboardingStore";
@@ -258,14 +259,7 @@ export async function uploadAvatar(
   const filePath = `${sanitizedPhone}.jpg`;
 
   try {
-    const FileSystem = await import("expo-file-system/legacy");
-    const base64 = await FileSystem.readAsStringAsync(localUri, {
-      encoding: "base64",
-    } as { encoding: "base64" });
-
-    const { Buffer } = await import("buffer");
-    const buf = Buffer.from(base64, "base64");
-    const bytes = new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
+    const bytes = await readLocalFile(localUri);
 
     const { error } = await supabase.storage
       .from("avatars")

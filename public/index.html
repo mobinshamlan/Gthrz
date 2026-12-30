@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Gthrz</title>
+    <meta name="description" content="Plan a gathering, invite people, and see who is coming." />
+    <meta name="theme-color" content="#141213" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Gthrz" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <style id="expo-reset">
+      /* Arabic letters only; everything else keeps the system font. */
+      @font-face {
+        font-family: "Gthrz Arabic";
+        src: url("/fonts/alexandria-arabic.woff2") format("woff2");
+        font-weight: 100 900;
+        font-display: swap;
+        unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
+      }
+      #root [dir]:not([style*="font-family"]),
+      #root input,
+      #root textarea,
+      [role="dialog"] [dir]:not([style*="font-family"]),
+      [role="dialog"] input {
+        font-family: "Gthrz Arabic", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      }
+      html,
+      body {
+        height: 100%;
+        background: #141213;
+      }
+      body {
+        overflow: hidden;
+        overscroll-behavior: none;
+        -webkit-font-smoothing: antialiased;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        height: 100dvh;
+        flex: 1;
+      }
+      /* Keyboard users always see where they are. */
+      :focus-visible {
+        outline: 2px solid #59a2e5 !important;
+        outline-offset: 2px;
+      }
+      input:focus-visible,
+      textarea:focus-visible {
+        outline-offset: 0;
+      }
+      input[type="date"],
+      input[type="time"] {
+        color-scheme: dark;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <noscript>Gthrz needs JavaScript to run.</noscript>
+    <div id="root"></div>
+  </body>
+</html>

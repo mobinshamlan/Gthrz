@@ -81,8 +81,8 @@ async function ensureAndroidChannel(): Promise<void> {
  */
 export async function registerForPushNotificationsAsync(): Promise<PushRegistration | null> {
   try {
-    if (!Device.isDevice) {
-      devLog("skipping: not a physical device");
+    if (Platform.OS === "web" || !Device.isDevice) {
+      devLog("skipping: push needs the phone app");
       return null;
     }
 
@@ -170,7 +170,7 @@ export async function savePushTokenForUser(userPhone: string): Promise<void> {
  */
 export async function deactivatePushTokenForCurrentDevice(): Promise<void> {
   try {
-    if (!Device.isDevice) return;
+    if (Platform.OS === "web" || !Device.isDevice) return;
 
     const { data: sessionData } = await supabase.auth.getSession();
     if (!sessionData.session) {

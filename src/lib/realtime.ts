@@ -1,5 +1,6 @@
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
+import { TEST_BACKEND } from "./testBackend";
 
 /** Called whenever any row related to the event changes. Keep it cheap — it may fire in bursts. */
 type RealtimeRefresh = () => void;
@@ -16,6 +17,9 @@ type RealtimeRefresh = () => void;
  * caller can re-fetch. Returns a cleanup function that removes the channel.
  */
 export function subscribeToEventRealtime(eventId: string, onChange: RealtimeRefresh): () => void {
+  // SKIPPED-STEP: live updates between two people, needs: a hosted test database (one visitor here)
+  if (TEST_BACKEND) return () => {};
+
   const channel: RealtimeChannel = supabase
     .channel(`event-detail:${eventId}`)
     .on(
