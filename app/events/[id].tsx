@@ -838,8 +838,9 @@ export default function EventDetailScreen() {
       lines.push(formatEventDate(dateTime));
     }
 
-    // Whoever receives this message is a guest, so the reveal time applies to the host's share too.
-    const locationVisible = isLocationRevealed && (isHostMode || canGuestSeeExactLocation);
+    // Anyone can end up with this message, so it only carries a place that every viewer may see.
+    const goingOnly = eventData.locationExactAudience !== "all_viewers";
+    const locationVisible = isLocationRevealed && !goingOnly;
     if (locationVisible && eventData.location) {
       lines.push(`📍 ${eventData.location}`);
       const mapQuery =
@@ -849,7 +850,7 @@ export default function EventDetailScreen() {
       lines.push(`https://maps.google.com/?q=${mapQuery}`);
     } else if (hasLocation) {
       lines.push(
-        !isHostMode && !canGuestSeeExactLocation
+        goingOnly
           ? "📍 Location visible to going guests only"
           : "📍 Location will be revealed later"
       );
