@@ -5,8 +5,11 @@
 // form fields (each field: { value, confidence, explanation }).
 //
 // Deploy: supabase functions deploy smart-planner
-// Env: OPENAI_API_KEY
+// Env: OPENAI_API_KEY (SUPABASE_URL and SUPABASE_ANON_KEY are injected by Supabase)
+//
+// Only signed-in people can use it, since every draft costs money.
 
+import { createClient } from "npm:@supabase/supabase-js@2";
 import OpenAI from "npm:openai";
 
 interface RequestBody {
@@ -14,6 +17,13 @@ interface RequestBody {
 }
 
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY") ?? "";
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
+const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
+
+/** Same limit as the app. The app can be bypassed, this cannot. */
+const PROMPT_MAX_LENGTH = 300;
+/** Room for thinking and a full draft, and a ceiling on what one request can cost. */
+const MAX_OUTPUT_TOKENS = 25000;
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -137,6 +147,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
     return json({ error: "method_not_allowed" }, 405);
   }
 
+  // The public app key also passes Supabase's own check, so ask for a real signed-in person.
+  const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
+  if (!jwt) return json({ error: "unauthorized" }, 401);
+  const { data: userData, error: userError } = await createClient(SUPABASE_URL, ANON_KEY).auth.getUser(jwt);
+  if (userError || !userData?.user) return json({ error: "unauthorized" }, 401);
+
   // Parse and validate the request body.
   let body: RequestBody;
   try {
@@ -156,6 +172,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
     return json({ error: "empty_prompt" }, 400);
   }
 
+  if (prompt.trim().length > PROMPT_MAX_LENGTH) {
+    return json({ error: "prompt_too_long" }, 400);
+  }
+
   // Check that OpenAI API key is configured.
   if (!OPENAI_API_KEY) {
     return json({ error: "openai_not_configured" }, 503);
@@ -167,6 +187,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     // OpenAI requires the word "json" in the input when using json_object format.
     const completion = await openai.responses.create({
       model: "gpt-5-mini",
+      max_output_tokens: MAX_OUTPUT_TOKENS,
       instructions: SMART_PLANNER_SYSTEM_PROMPT,
       input: `${prompt.trim()}\n\nReturn json only.`,
       text: {

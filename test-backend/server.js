@@ -280,7 +280,7 @@ export async function createServer(db, sql) {
     return json(path === "token" ? makeSession(user.rows[0]) : publicUser(user.rows[0]));
   }
 
-  async function handleStorage(path, method, request) {
+  async function handleStorage(path, request, claims) {
     const [, bucket, ...rest] = path.split("/"); // object/<bucket>/<file>
     const name = decodeURIComponent(rest.join("/"));
     let blob = await request.blob();
@@ -292,9 +292,8 @@ export async function createServer(db, sql) {
     let binary = "";
     for (let i = 0; i < bytes.length; i += 32768) binary += String.fromCharCode(...bytes.subarray(i, i + 32768));
     const type = blob.type && blob.type.startsWith("image/") ? blob.type : "image/jpeg";
-    await db.query(
-      "INSERT INTO storage.objects (bucket_id, name, data_url) VALUES ($1, $2, $3) ON CONFLICT (bucket_id, name) DO UPDATE SET data_url = EXCLUDED.data_url",
-      [bucket, name, `data:${type};base64,${btoa(binary)}`],
+    await asCaller(claims, (tx) =>
+      tx.query("INSERT INTO storage.objects (bucket_id, name, data_url) VALUES ($1, $2, $3)", [bucket, name, `data:${type};base64,${btoa(binary)}`]),
     );
     return json({ Key: `${bucket}/${name}`, Id: crypto.randomUUID() });
   }
@@ -307,7 +306,7 @@ export async function createServer(db, sql) {
     const [, area, , ...rest] = url.pathname.split("/"); // /rest/v1/<path>
     const path = rest.join("/");
     try {
-      if (area === "storage") return await handleStorage(path, method, request);
+      if (area === "storage") return await handleStorage(path, request, claims);
       const text = method === "GET" || method === "HEAD" ? "" : await request.text();
       const body = text ? JSON.parse(text) : null;
       if (area === "rest") return await handleRest(path, url, method, request.headers, body, claims);

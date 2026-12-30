@@ -33,6 +33,10 @@ function messageForErrorCode(code: string | undefined): string {
     case "missing_prompt":
     case "empty_prompt":
       return "Enter a short description of your event.";
+    case "unauthorized":
+      return "Sign in to use Smart Planner.";
+    case "prompt_too_long":
+      return `Keep your description under ${SMART_PLANNER_PROMPT_MAX_LENGTH} characters.`;
     case "openai_not_configured":
       return "Smart Planner isn’t available right now. Try again later.";
     case "empty_model_response":

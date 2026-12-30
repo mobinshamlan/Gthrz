@@ -1,17 +1,9 @@
 import * as FileSystem from "expo-file-system/legacy";
 import * as ImagePicker from "expo-image-picker";
 import { Platform } from "react-native";
-import { Alert } from "./alert";
 
 /** Lets someone choose a square picture of themselves. Null when they change their mind. */
 export async function pickProfilePhoto(): Promise<string | null> {
-  if (Platform.OS !== "web") {
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (status !== "granted") {
-      Alert.alert("Photos are off for Gthrz", "Allow photos in your phone's settings to add a picture.");
-      return null;
-    }
-  }
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ["images"],
     allowsEditing: true,

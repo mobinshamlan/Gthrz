@@ -132,6 +132,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
   } else if (type === "bring_item_claimed") {
     // Only guest self-claims notify the host. Host assigning to a guest is a no-op.
     if (isCallerHost) return json({ ok: true, sent: 0, skipped: "host_claim" });
+    // The caller must really be bringing something to this event.
+    const { data: ownItems } = await admin
+      .from("event_contributions")
+      .select("id")
+      .eq("event_id", eventId)
+      .eq("assigned_user_phone", callerPhone)
+      .limit(1);
+    if (!ownItems?.length) return json({ error: "forbidden" }, 403);
     if (hostPhone) recipientPhones = [hostPhone];
   } else if (type === "join_request_approved" || type === "join_request_declined") {
     // Host-only action; notify the targeted guest.
