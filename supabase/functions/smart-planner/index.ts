@@ -27,6 +27,8 @@ const PROMPT_MAX_LENGTH = 300;
 const MAX_OUTPUT_TOKENS = 10000;
 /** Drafts one person can ask for in a day. */
 const DAILY_LIMIT = 20;
+/** Drafts everyone together can ask for in a day, so many accounts cannot run up the bill either. */
+const DAILY_LIMIT_ALL = 200;
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -184,14 +186,21 @@ Deno.serve(async (req: Request): Promise<Response> => {
     return json({ error: "openai_not_configured" }, 503);
   }
 
-  // No count, no draft: a broken counter must not mean unlimited spending.
-  const { data: allowed, error: countError } = await createClient(SUPABASE_URL, SERVICE_ROLE_KEY)
-    .rpc("take_daily_use", { p_key: `planner:${userData.user.id}`, p_limit: DAILY_LIMIT });
-  if (countError) {
-    console.error("Counting a planner use failed:", countError.message);
-    return json({ error: "limit_check_failed" }, 503);
+  // No count, no draft: a broken counter must not mean unlimited spending. The person is counted
+  // first, so someone over their own limit does not use up everyone's.
+  const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
+  const limits = [
+    { key: `planner:${userData.user.id}`, limit: DAILY_LIMIT, error: "daily_limit" },
+    { key: "planner:all", limit: DAILY_LIMIT_ALL, error: "daily_limit_all" },
+  ];
+  for (const { key, limit, error } of limits) {
+    const { data: allowed, error: countError } = await admin.rpc("take_daily_use", { p_key: key, p_limit: limit });
+    if (countError) {
+      console.error("Counting a planner use failed:", countError.message);
+      return json({ error: "limit_check_failed" }, 503);
+    }
+    if (!allowed) return json({ error }, 429);
   }
-  if (!allowed) return json({ error: "daily_limit" }, 429);
 
   try {
     const openai = new OpenAI({ apiKey: OPENAI_API_KEY });
