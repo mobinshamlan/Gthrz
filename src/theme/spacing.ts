@@ -8,7 +8,9 @@ export const spacing = {
   xxxl: 32,
   xxxxl: 48,
   section: 40,
-  buttonHeightSm: 40,
+  buttonHeightSm: 44,
   buttonHeightMd: 48,
-  buttonHeightLg: 56,
+  buttonHeightLg: 54,
+  /** Space between the screen edge and everything on it */
+  gutter: 20,
 };

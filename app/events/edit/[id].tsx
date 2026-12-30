@@ -10,12 +10,12 @@ import {
   Pressable,
   Modal,
   Keyboard,
-  Alert,
   ImageBackground,
   StatusBar,
   useWindowDimensions,
   TextInput,
 } from "react-native";
+import { Alert } from "../../../src/utils/alert";
 import { router, useLocalSearchParams, Stack } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { onboardingStore } from "@/src/state/onboardingStore";

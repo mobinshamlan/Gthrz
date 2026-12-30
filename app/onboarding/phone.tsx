@@ -1,42 +1,33 @@
 import { useState } from "react";
-import {
-  View,
-  Text,
-  TextInput,
-  Pressable,
-  Modal,
-  ScrollView,
-  KeyboardAvoidingView,
-  Platform,
-  Alert,
-} from "react-native";
-import { Stack, router } from "expo-router";
-import { LinearGradient } from "expo-linear-gradient";
-import { Screen } from "../../src/components/Screen";
-import { AppButton } from "../../src/components/AppButton";
-import { StackScreenTopBar } from "../../src/components/StackScreenTopBar";
-import { useKeyboardInset } from "../../src/hooks/useKeyboardInset";
-import { onboardingStore } from "../../src/state/onboardingStore";
+import { Pressable, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { sendOtp, friendlyAuthError, completeDemoSkipLogin } from "../../src/lib/auth";
+import { router } from "expo-router";
+import { AppButton } from "../../src/components/AppButton";
+import { AppInput } from "../../src/components/AppInput";
+import { ColumnScreen } from "../../src/components/ColumnScreen";
+import { ChoiceRow } from "../../src/components/ui/ChoiceRow";
+import { Measured } from "../../src/components/ui/Measured";
+import { Sheet } from "../../src/components/ui/Sheet";
+import { TitleMark } from "../../src/components/ui/TitleMark";
+import { completeDemoSkipLogin, friendlyAuthError, sendOtp } from "../../src/lib/auth";
+import { onboardingStore } from "../../src/state/onboardingStore";
 import { colors } from "../../src/theme/colors";
-import { spacing } from "../../src/theme/spacing";
 import { radius } from "../../src/theme/radius";
+import { spacing } from "../../src/theme/spacing";
 import { typography } from "../../src/theme/typography";
 
 interface Country {
-  flag: string;
   code: string;
   name: string;
 }
 
 const COUNTRIES: Country[] = [
-  { flag: "🇬🇧", code: "+44", name: "United Kingdom" },
-  { flag: "🇺🇸", code: "+1", name: "United States" },
-  { flag: "🇨🇦", code: "+1", name: "Canada" },
-  { flag: "🇸🇦", code: "+966", name: "Saudi Arabia" },
-  { flag: "🇦🇪", code: "+971", name: "United Arab Emirates" },
-  { flag: "🇪🇬", code: "+20", name: "Egypt" },
+  { code: "+966", name: "Saudi Arabia" },
+  { code: "+44", name: "United Kingdom" },
+  { code: "+1", name: "United States" },
+  { code: "+1", name: "Canada" },
+  { code: "+971", name: "United Arab Emirates" },
+  { code: "+20", name: "Egypt" },
 ];
 
 export default function PhoneLoginScreen() {
@@ -44,22 +35,25 @@ export default function PhoneLoginScreen() {
   const [phoneNumber, setPhoneNumber] = useState("");
   const [showCountryPicker, setShowCountryPicker] = useState(false);
   const [loading, setLoading] = useState(false);
-  const keyboardInset = useKeyboardInset();
+  const [error, setError] = useState<string>();
 
   // Validate: at least 10 digits for US/Canada, else at least 8
-  const digitsOnly = phoneNumber.replace(/\D/g, "");
+  const typed = phoneNumber.replace(/\D/g, "");
+  // People write 05… at home; abroad the number has no leading zero.
+  const digitsOnly = typed.replace(/^0+/, "");
   const minLength = selectedCountry.code === "+1" ? 10 : 8;
   const isValid = digitsOnly.length >= minLength;
 
   const handleSendCode = async () => {
     if (!isValid) return;
     setLoading(true);
+    setError(undefined);
 
     const fullPhone = `${selectedCountry.code}${digitsOnly}`;
 
     const result = await sendOtp(fullPhone);
     if (result.error) {
-      Alert.alert("Could not send code", friendlyAuthError(result.error));
+      setError(friendlyAuthError(result.error));
       setLoading(false);
       return;
     }
@@ -87,269 +81,82 @@ export default function PhoneLoginScreen() {
   };
 
   return (
-    <Screen padding={false} topPadding={0}>
-      <Stack.Screen options={{ headerShown: false }} />
-      <StackScreenTopBar title="" onBack={() => router.back()} />
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        style={{ flex: 1 }}
-      >
-      <ScrollView
-        contentContainerStyle={{
-          flexGrow: 1,
-          paddingVertical: spacing.xxxxl,
-          paddingHorizontal: spacing.xxl,
-          alignItems: "center",
-          justifyContent: "center",
-          paddingBottom: spacing.xxxxl + keyboardInset,
-        }}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
-        {/* Centered hero: gradient icon + title + subtitle */}
-        <View style={{ alignItems: "center", marginBottom: spacing.xxxxl }}>
-          <View style={{ marginBottom: spacing.xxl }}>
-            <LinearGradient
-              colors={[...colors.coralGradient]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={{
-                width: 80,
-                height: 80,
-                borderRadius: radius.xxl,
-                justifyContent: "center",
-                alignItems: "center",
-              }}
-            >
-              <Ionicons name="call-outline" size={36} color="#fff" />
-            </LinearGradient>
-          </View>
-          <Text
-            style={{
-              fontSize: typography.sizes.xxl,
-              fontWeight: typography.weights.bold,
-              color: colors.text,
-              textAlign: "center",
-              marginBottom: spacing.sm,
-            }}
-          >
-            Enter your number
-          </Text>
-          <Text
-            style={{
-              fontSize: typography.sizes.md,
-              color: colors.textMuted,
-              textAlign: "center",
-              lineHeight: 22,
-            }}
-          >
-            Used to continue to verification.
-          </Text>
-        </View>
+    <ColumnScreen footer={<AppButton title="Send me a code" onPress={handleSendCode} disabled={!isValid} loading={loading} size="lg" fullWidth />}>
+      <View style={{ gap: spacing.lg }}>
+        <Measured style={{ minHeight: 100 }}>
+          {(width) => <TitleMark title="Your number" role="header" width={width} minHeight={100} maxHeight={150} />}
+        </Measured>
+        <Text style={{ fontSize: typography.sizes.md, lineHeight: 24, color: colors.textMuted }}>
+          It is how you sign in, and how hosts know it is you.
+        </Text>
+      </View>
 
-        {/* Phone input card - full width, styled like the theme */}
-        <View style={{ width: "100%", maxWidth: 400, gap: spacing.sm, marginBottom: spacing.xxl }}>
-          <Text
-            style={{
-              fontSize: typography.sizes.sm,
-              fontWeight: typography.weights.medium,
-              color: colors.textMuted,
-            }}
-          >
-            Phone number
-          </Text>
-          <View
-            style={{
+      <View style={{ gap: spacing.sm }}>
+        <Text style={{ fontSize: typography.sizes.sm, fontWeight: typography.weights.medium, color: colors.textMuted }}>Phone number</Text>
+        <View style={{ flexDirection: "row", gap: spacing.sm }}>
+          <Pressable
+            onPress={() => setShowCountryPicker(true)}
+            accessibilityRole="button"
+            accessibilityLabel={`Country: ${selectedCountry.name}, ${selectedCountry.code}`}
+            style={({ pressed }) => ({
+              height: 60,
               flexDirection: "row",
               alignItems: "center",
-              backgroundColor: colors.surfaceLight,
+              gap: spacing.sm,
+              paddingHorizontal: spacing.lg,
               borderRadius: radius.lg,
               borderWidth: 1,
               borderColor: colors.border,
-              paddingVertical: spacing.lg,
-              paddingLeft: spacing.lg,
-              paddingRight: spacing.sm,
-              overflow: "hidden",
-            }}
+              backgroundColor: pressed ? colors.surfaceLight : colors.surface,
+            })}
           >
-            <Pressable
-              onPress={() => setShowCountryPicker(true)}
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                marginRight: spacing.md,
-                paddingRight: spacing.md,
-                borderRightWidth: 1,
-                borderRightColor: colors.border,
-              }}
-            >
-              <Text style={{ fontSize: 20, marginRight: spacing.sm }}>
-                {selectedCountry.flag}
-              </Text>
-              <Text
-                style={{
-                  fontSize: typography.sizes.md,
-                  color: colors.text,
-                  fontWeight: typography.weights.medium,
-                }}
-              >
-                {selectedCountry.code}
-              </Text>
-              <Text
-                style={{
-                  fontSize: 14,
-                  color: colors.textMuted,
-                  marginLeft: spacing.xs,
-                }}
-              >
-                ▼
-              </Text>
-            </Pressable>
-            <TextInput
+            <Text style={{ fontSize: typography.sizes.xl, fontWeight: typography.weights.semibold, color: colors.text }}>
+              {selectedCountry.code}
+            </Text>
+            <Ionicons name="chevron-down" size={16} color={colors.textMuted} />
+          </Pressable>
+          <View style={{ flex: 1 }}>
+            <AppInput
+              accessibilityLabel="Phone number"
               value={phoneNumber}
-              onChangeText={setPhoneNumber}
-              placeholder="Your number"
-              placeholderTextColor={colors.textDim}
-              keyboardType="phone-pad"
-              style={{
-                flex: 1,
-                fontSize: typography.sizes.md,
-                color: colors.text,
-                paddingVertical: 0,
-                paddingHorizontal: spacing.sm,
-                letterSpacing: 0,
+              onChangeText={(text) => {
+                setPhoneNumber(text);
+                setError(undefined);
               }}
+              placeholder={selectedCountry.code === "+966" ? "50 000 0000" : ""}
+              keyboardType="phone-pad"
+              autoComplete="tel-national"
+              textContentType="telephoneNumber"
+              onSubmitEditing={handleSendCode}
+              style={{ height: 60, fontSize: typography.sizes.xl, fontWeight: "600" }}
             />
           </View>
         </View>
-
-        {/* Send code button */}
-        <View style={{ width: "100%", maxWidth: 400 }}>
-          <AppButton
-            title={loading ? "Please wait…" : "Continue"}
-            onPress={handleSendCode}
-            variant="coral"
-            size="lg"
-            fullWidth
-            disabled={!isValid || loading}
-          />
-        </View>
-
-        {__DEV__ ? (
-          <Pressable
-            onPress={handleDemoSkip}
-            disabled={!isValid || loading}
-            style={({ pressed }) => ({
-              marginTop: spacing.xl,
-              paddingVertical: spacing.sm,
-              paddingHorizontal: spacing.lg,
-              borderRadius: radius.full,
-              borderWidth: 1,
-              borderColor: colors.border,
-              opacity: pressed || loading || !isValid ? 0.6 : 1,
-            })}
-          >
-            <Text
-              style={{
-                fontSize: typography.sizes.sm,
-                color: colors.textMuted,
-                fontWeight: typography.weights.medium,
-              }}
-            >
-              Skip OTP — demo mode
-            </Text>
-          </Pressable>
+        {error ? (
+          <Text accessibilityRole="alert" style={{ fontSize: typography.sizes.sm, lineHeight: 20, color: colors.error }}>
+            {error}
+          </Text>
         ) : null}
+      </View>
 
-      </ScrollView>
-      </KeyboardAvoidingView>
+      {__DEV__ ? (
+        <AppButton title="Skip the code (development only)" variant="quiet" size="sm" onPress={handleDemoSkip} disabled={!isValid || loading} />
+      ) : null}
 
-      {/* Country picker modal */}
-      <Modal
-        visible={showCountryPicker}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setShowCountryPicker(false)}
-      >
-        <Pressable
-          style={{
-            flex: 1,
-            backgroundColor: colors.overlay,
-            justifyContent: "flex-end",
-          }}
-          onPress={() => setShowCountryPicker(false)}
-        >
-          <Pressable
-            style={{
-              backgroundColor: colors.surface,
-              borderTopLeftRadius: radius.xl,
-              borderTopRightRadius: radius.xl,
-              paddingBottom: spacing.xxxxl,
-              maxHeight: "60%",
+      <Sheet visible={showCountryPicker} onClose={() => setShowCountryPicker(false)} title="Country">
+        {COUNTRIES.map((country, i) => (
+          <ChoiceRow
+            key={country.name}
+            label={`${country.name}  ${country.code}`}
+            selected={selectedCountry.name === country.name}
+            last={i === COUNTRIES.length - 1}
+            onPress={() => {
+              setSelectedCountry(country);
+              setShowCountryPicker(false);
             }}
-            onPress={(e) => e.stopPropagation()}
-          >
-            <View
-              style={{
-                padding: spacing.lg,
-                borderBottomWidth: 1,
-                borderBottomColor: colors.border,
-              }}
-            >
-              <Text
-                style={{
-                  fontSize: typography.sizes.lg,
-                  fontWeight: typography.weights.semibold,
-                  color: colors.text,
-                }}
-              >
-                Select country
-              </Text>
-            </View>
-            <ScrollView style={{ maxHeight: 320 }}>
-              {COUNTRIES.map((country) => (
-                <Pressable
-                  key={country.code + country.name}
-                  onPress={() => {
-                    setSelectedCountry(country);
-                    setShowCountryPicker(false);
-                  }}
-                  style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    padding: spacing.lg,
-                    backgroundColor:
-                      selectedCountry.name === country.name
-                        ? colors.surfaceLight
-                        : "transparent",
-                  }}
-                >
-                  <Text style={{ fontSize: 24, marginRight: spacing.md }}>
-                    {country.flag}
-                  </Text>
-                  <Text
-                    style={{
-                      fontSize: typography.sizes.md,
-                      color: colors.text,
-                      flex: 1,
-                    }}
-                  >
-                    {country.name}
-                  </Text>
-                  <Text
-                    style={{
-                      fontSize: typography.sizes.md,
-                      color: colors.textMuted,
-                    }}
-                  >
-                    {country.code}
-                  </Text>
-                </Pressable>
-              ))}
-            </ScrollView>
-          </Pressable>
-        </Pressable>
-      </Modal>
-    </Screen>
+          />
+        ))}
+      </Sheet>
+    </ColumnScreen>
   );
 }

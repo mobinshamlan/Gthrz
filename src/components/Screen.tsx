@@ -1,42 +1,11 @@
-import { View, ViewStyle, StatusBar } from "react-native";
-import { ReactNode } from "react";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import type { ReactNode } from "react";
+import { StatusBar, View, type StyleProp, type ViewStyle } from "react-native";
 import { colors } from "../theme/colors";
-import { spacing } from "../theme/spacing";
 
-interface ScreenProps {
-  children: ReactNode;
-  padding?: boolean;
-  /** When true, reduces top padding (useful under nav headers) */
-  compactTop?: boolean;
-  /** Override top padding (space between nav header and content) */
-  topPadding?: number;
-  style?: ViewStyle;
-}
-
-export function Screen({ children, padding = true, compactTop = false, topPadding, style }: ScreenProps) {
-  const insets = useSafeAreaInsets();
-  const topPad =
-    topPadding !== undefined
-      ? topPadding
-      : compactTop
-        ? Math.max(insets.top, spacing.md)
-        : Math.max(insets.top, spacing.md) + spacing.md;
-
+/** The ground of a screen. Margins come from the content, so photos can reach the edges. */
+export function Screen({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   return (
-    <View
-      style={[
-        {
-          flex: 1,
-          backgroundColor: colors.background,
-          paddingTop: topPad,
-          paddingBottom: insets.bottom,
-          paddingLeft: padding ? spacing.xxl + insets.left : insets.left,
-          paddingRight: padding ? spacing.xxl + insets.right : insets.right,
-        },
-        style,
-      ]}
-    >
+    <View style={[{ flex: 1, backgroundColor: colors.background }, style]}>
       <StatusBar barStyle="light-content" />
       {children}
     </View>

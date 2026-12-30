@@ -1,71 +1,63 @@
-import { View, Text } from "react-native";
-import { router } from "expo-router";
-import { Screen } from "../../src/components/Screen";
+import { Text, View } from "react-native";
+import { Stack, router } from "expo-router";
 import { AppButton } from "../../src/components/AppButton";
 import { LogoWord } from "../../src/components/LogoWord";
+import { Screen } from "../../src/components/Screen";
+import { useLayout } from "../../src/hooks/useLayout";
 import { colors } from "../../src/theme/colors";
 import { spacing } from "../../src/theme/spacing";
 import { typography } from "../../src/theme/typography";
 
+/** The logo, opened up to fill the screen. The only screen that is all blue. */
 export default function WelcomeScreen() {
+  const { width, height, insets, wide } = useLayout();
+  const mark = Math.floor(wide ? Math.min(height * 0.72, width * 0.46) : Math.min(width - spacing.gutter * 2, height * 0.5));
   return (
-    <Screen>
+    <Screen style={{ backgroundColor: colors.primary }}>
+      <Stack.Screen options={{ headerShown: false }} />
       <View
         style={{
           flex: 1,
-          justifyContent: "space-between",
-          paddingVertical: spacing.xxxxl,
+          flexDirection: wide ? "row" : "column",
+          justifyContent: wide ? "center" : "space-between",
+          alignItems: wide ? "center" : "stretch",
+          gap: wide ? 72 : spacing.xxl,
+          paddingHorizontal: spacing.gutter,
+          paddingTop: insets.top + spacing.xl,
+          paddingBottom: Math.max(insets.bottom, spacing.lg) + spacing.sm,
         }}
       >
-        {/* Logo and branding */}
-        <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-          {/* The name is the logo */}
-          <View style={{ marginBottom: spacing.xxl }}>
-            <LogoWord size={168} />
+        <LogoWord size={mark} color={colors.onPrimary} />
+        <View style={{ gap: spacing.xxl, width: wide ? 360 : undefined }}>
+          <Text
+            style={{
+              fontSize: wide ? 32 : 26,
+              lineHeight: wide ? 40 : 33,
+              fontWeight: typography.weights.bold,
+              letterSpacing: -0.5,
+              color: colors.onPrimary,
+            }}
+          >
+            Your event.{"\n"}Your guest list.{"\n"}Your timing.
+          </Text>
+          <View style={{ gap: spacing.sm }}>
+            <InkButton title="Get started" onPress={() => router.push("/onboarding/value-props")} />
+            <AppButton
+              title="I already have an account"
+              variant="quiet"
+              size="lg"
+              fullWidth
+              ink={colors.onPrimary}
+              onPress={() => router.push({ pathname: "/onboarding/phone", params: { mode: "login" } })}
+            />
           </View>
-
-          {/* Tagline */}
-          <Text
-            style={{
-              fontSize: typography.sizes.md,
-              color: colors.textMuted,
-              textAlign: "center",
-              lineHeight: 24,
-            }}
-          >
-            Private events.{"\n"}Full control over every guest.
-          </Text>
-        </View>
-
-        {/* Get started and Log in buttons */}
-        <View style={{ gap: spacing.md }}>
-          <AppButton
-            title="Get started"
-            onPress={() => router.push("/onboarding/value-props")}
-            variant="primary"
-            size="lg"
-            fullWidth
-          />
-
-          <AppButton
-            title="Log in"
-            onPress={() => router.push({ pathname: "/onboarding/phone", params: { mode: "login" } })}
-            variant="ghost"
-            size="lg"
-            fullWidth
-          />
-
-          <Text
-            style={{
-              fontSize: typography.sizes.xs,
-              color: colors.textDim,
-              textAlign: "center",
-            }}
-          >
-            #GTHRZ
-          </Text>
         </View>
       </View>
     </Screen>
   );
+}
+
+/** On blue the main action is the other half of the logo: near-black. */
+function InkButton({ title, onPress }: { title: string; onPress: () => void }) {
+  return <AppButton title={title} onPress={onPress} size="lg" fullWidth ground={colors.onPrimary} ink={colors.text} />;
 }

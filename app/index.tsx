@@ -1,50 +1,48 @@
-import { useState, useCallback } from "react";
-import { View, Text, ScrollView, Pressable, Image } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useCallback, useState } from "react";
+import { Pressable, ScrollView, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import { router, useFocusEffect } from "expo-router";
-import { BottomNavBar } from "../src/components/BottomNavBar";
-import { EventCard } from "../src/components/EventCard";
+import { AppButton } from "../src/components/AppButton";
+import { EventCard, describeEvent } from "../src/components/EventCard";
+import { EventRow } from "../src/components/EventRow";
 import { HomeSectionHeader } from "../src/components/HomeSectionHeader";
 import { JoinWithCodeModal } from "../src/components/JoinWithCodeModal";
-import { onboardingStore } from "../src/state/onboardingStore";
+import { LogoWord } from "../src/components/LogoWord";
+import { TabScreen, useTabPadding } from "../src/components/TabScreen";
+import { Cover } from "../src/components/ui/Cover";
+import { EmptyState, ErrorState } from "../src/components/ui/EmptyState";
+import { LoadingRows } from "../src/components/ui/Loading";
+import { StatusText } from "../src/components/ui/StatusText";
+import { TitleMark } from "../src/components/ui/TitleMark";
+import { useLayout } from "../src/hooks/useLayout";
 import { syncCurrentProfileFromServer } from "../src/lib/auth";
+import type { EventType } from "../src/lib/supabase";
 import { useEvents, type Event } from "../src/state/eventsStore";
-import { getTopPreferencedTypes, recordEventView, recordJoinWithCode } from "../src/utils/preferences";
-import { EventType } from "../src/lib/supabase";
+import { onboardingStore } from "../src/state/onboardingStore";
 import { colors } from "../src/theme/colors";
-import { spacing } from "../src/theme/spacing";
 import { radius } from "../src/theme/radius";
+import { spacing } from "../src/theme/spacing";
 import { typography } from "../src/theme/typography";
-import { formatEventDateForCards } from "../src/utils/formatEventDate";
-import { getEventStatusPill } from "../src/utils/eventStatusPill";
 import { compareEventsDefaultChronological } from "../src/utils/eventListOrdering";
+import { getEventStatus } from "../src/utils/eventStatusPill";
+import { formatEventDate } from "../src/utils/formatEventDate";
+import { openEvent } from "../src/utils/openEvent";
 import { areSamePhone } from "../src/utils/phone";
-
-const CARD_WIDTH = 260;
-const CTA_HEIGHT = 56;
-const SECTION_GAP = spacing.xxl; // 24px
+import { getTopPreferencedTypes, recordEventView, recordJoinWithCode } from "../src/utils/preferences";
 
 export default function Home() {
-  const insets = useSafeAreaInsets();
-  const [firstName, setFirstName] = useState<string>("");
-  const [avatarUri, setAvatarUri] = useState<string | null>(null);
+  const { wide, gutter, contentWidth, height } = useLayout();
+  const pad = useTabPadding();
   const [userPhone, setUserPhone] = useState<string>("");
-  const { events: upNextEvents, fetchEvents, fetchPublicEvents } = useEvents();
+  const { events: upNextEvents, loading, error, fetchEvents, fetchPublicEvents } = useEvents();
   const [showJoinModal, setShowJoinModal] = useState(false);
   const [publicEvents, setPublicEvents] = useState<Event[]>([]);
   const [topPreferencedTypes, setTopPreferencedTypes] = useState<EventType[]>([]);
 
   useFocusEffect(
     useCallback(() => {
-      void (async () => {
-        const local = await onboardingStore.getProfile();
-        setFirstName(local?.firstName?.trim() || "");
-        setAvatarUri(local?.avatarUri ?? null);
-        await syncCurrentProfileFromServer();
-        const p = await onboardingStore.getProfile();
-        setFirstName(p?.firstName?.trim() || "");
-        setAvatarUri(p?.avatarUri ?? null);
-      })();
+      void syncCurrentProfileFromServer();
       fetchEvents();
       onboardingStore.getPhone().then((ph) => {
         const phone = ph || "";
@@ -113,349 +111,93 @@ export default function Home() {
       return !Number.isNaN(t) && t >= now && e.status !== "cancelled" && !upNextIds.has(e.id);
     })
     .sort((a, b) => new Date(a.dateTime).getTime() - new Date(b.dateTime).getTime())
-    .slice(0, 3);
+    .slice(0, 8);
 
-  const greeting = firstName ? `Hey, ${firstName}.` : "Hey there.";
-
-  const handleEventPress = (event: {
-    id: string;
-    title: string;
-    dateTime: string;
-    location?: string;
-    details?: string;
-    capacity?: string;
-    hostPhone?: string;
-    attendingStatus?: "going" | "pending" | "maybe" | "cant";
-  }) => {
-    router.push({
-      pathname: "/events/[id]",
-      params: {
-        id: event.id,
-        title: event.title,
-        dateTime: event.dateTime,
-        location: event.location || "",
-        details: event.details || "",
-        capacity: event.capacity || "",
-      },
-    });
-  };
-
-  /** True when user has no upcoming relevant events (same basis as Up Next), not raw store count. */
-  const hasNoEvents = upNextFiltered.length === 0;
-  const showRecommended = recommendedEvents.length > 0;
-
-  const goToFeaturedDiscover = () => {
-    // Discover currently has no dedicated "featured" filter param.
-    router.push("/discover");
-  };
-
-  const goToRecommendedDiscover = () => {
-    router.push("/discover");
-  };
+  const [next, ...later] = upNextSorted;
+  const publicPicks = recommendedEvents.length > 0 ? recommendedEvents : featuredEvents;
+  const firstLoad = loading && upNextEvents.length === 0;
+  const cardWidth = wide ? 210 : 168;
+  const rowColumns = wide ? 2 : 1;
+  const rowWidth = Math.floor((contentWidth - (rowColumns - 1) * spacing.xxxl) / rowColumns);
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={{
-          paddingHorizontal: spacing.xxl,
-          paddingTop: Math.max(insets.top, 12) + spacing.xxl,
-          paddingBottom: spacing.xxxxl,
-        }}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* 1. Header (avatar + greeting) */}
+    <TabScreen active="home">
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: pad.bottom }}>
         <View
           style={{
             flexDirection: "row",
             alignItems: "center",
-            marginBottom: SECTION_GAP,
+            justifyContent: wide ? "flex-end" : "space-between",
+            width: contentWidth,
+            alignSelf: "center",
+            paddingTop: pad.top,
+            paddingBottom: spacing.lg,
           }}
         >
-          <View
-            style={{
-              width: 44,
-              height: 44,
-              borderRadius: 22,
-              backgroundColor: colors.surfaceLight,
-              justifyContent: "center",
-              alignItems: "center",
-              overflow: "hidden",
-            }}
-          >
-            {avatarUri ? (
-              <Image
-                source={{ uri: avatarUri }}
-                style={{ width: "100%", height: "100%" }}
-                resizeMode="cover"
-              />
-            ) : (
-              <Text
-                style={{
-                  fontSize: typography.sizes.lg,
-                  fontWeight: typography.weights.bold,
-                  color: colors.primary,
-                }}
-              >
-                {firstName ? firstName.charAt(0).toUpperCase() : "👤"}
-              </Text>
-            )}
-          </View>
-          <View style={{ flex: 1, marginLeft: spacing.md }}>
-            <Text
-              style={{
-                fontSize: typography.sizes.xl,
-                fontWeight: typography.weights.bold,
-                color: colors.text,
-                letterSpacing: -0.3,
-              }}
-            >
-              {greeting}
-            </Text>
-            <Text style={{ fontSize: typography.sizes.sm, color: colors.textMuted, marginTop: 2 }}>
-              Ready to plan something?
-            </Text>
-          </View>
+          {wide ? null : <LogoWord size={44} />}
+          <AppButton title="Join with a code" icon="keypad-outline" variant="secondary" size="sm" onPress={() => setShowJoinModal(true)} />
         </View>
 
-        {/* 2. Primary CTA: Create Event (solid, height 56, large radius) */}
-        <Pressable
-          onPress={() => router.push("/events/create")}
-          style={({ pressed }) => ({
-            height: CTA_HEIGHT,
-            borderRadius: radius.xl,
-            backgroundColor: colors.primary,
-            justifyContent: "center",
-            alignItems: "center",
-            marginBottom: spacing.sm,
-            opacity: pressed ? 0.9 : 1,
-          })}
-        >
-          <Text
-            style={{
-              fontSize: typography.sizes.lg,
-              fontWeight: typography.weights.semibold,
-              color: colors.text,
-            }}
-          >
-            Create Event +
-          </Text>
-        </Pressable>
+        {error ? (
+          <View style={{ width: contentWidth, alignSelf: "center", paddingBottom: spacing.xxl }}>
+            <ErrorState text="Your events did not load. Check your connection." onRetry={fetchEvents} />
+          </View>
+        ) : null}
 
-        {/* 3. Secondary CTA: Join with code (outline, same size) */}
-        <Pressable
-          onPress={() => setShowJoinModal(true)}
-          style={({ pressed }) => ({
-            height: CTA_HEIGHT,
-            borderRadius: radius.xl,
-            borderWidth: 1,
-            borderColor: colors.border,
-            backgroundColor: "transparent",
-            justifyContent: "center",
-            alignItems: "center",
-            marginBottom: SECTION_GAP,
-            opacity: pressed ? 0.9 : 1,
-          })}
-        >
-          <Text
-            style={{
-              fontSize: typography.sizes.lg,
-              fontWeight: typography.weights.semibold,
-              color: colors.primary,
-            }}
-          >
-            Join with code
-          </Text>
-        </Pressable>
-
-        {/* 4. New users: Featured this week. Returning users: Up Next + (Recommended OR Featured) only */}
-        {hasNoEvents ? (
-          featuredEvents.length === 0 ? (
-            <View
-              style={{
-                alignItems: "center",
-                paddingTop: spacing.xxxxl,
-                paddingHorizontal: spacing.xl,
-              }}
-            >
-              <Text
-                style={{
-                  fontSize: typography.sizes.lg,
-                  fontWeight: typography.weights.semibold,
-                  color: colors.text,
-                  textAlign: "center",
-                  marginBottom: spacing.sm,
-                }}
-              >
-                No upcoming events yet
-              </Text>
-              <Text
-                style={{
-                  fontSize: typography.sizes.md,
-                  color: colors.textMuted,
-                  textAlign: "center",
-                  lineHeight: 22,
-                }}
-              >
-                Create your first event or join one with a code.
-              </Text>
-            </View>
-          ) : (
-            <View style={{ marginBottom: SECTION_GAP }}>
-              <HomeSectionHeader
-                title="Featured this week"
-                action={{ label: "See all", onPress: goToFeaturedDiscover }}
-              />
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                snapToInterval={CARD_WIDTH + spacing.lg}
-                decelerationRate="fast"
-                contentContainerStyle={{ gap: spacing.lg, paddingRight: spacing.xxl }}
-              >
-                {featuredEvents.map((event) => {
-                  const eventForCard = userEventsById.get(event.id) ?? event;
-                  return (
-                    <EventCard
-                      key={event.id}
-                      eventId={event.id}
-                      title={event.title}
-                      dateTime={formatEventDateForCards(event.dateTime)}
-                      eventType={event.eventType}
-                      coverKey={event.coverKey}
-                      coverUrl={event.coverUrl}
-                      onPress={() => {
-                        if (event.eventType) recordEventView(event.eventType, userPhone);
-                        router.push({ pathname: "/events/[id]", params: { id: event.id } });
-                      }}
-                      statusPill={userPhone ? getEventStatusPill(eventForCard, userPhone) : undefined}
-                      cancelled={eventForCard.status === "cancelled"}
-                      isHost={areSamePhone(eventForCard.hostPhone, userPhone)}
-                      width={CARD_WIDTH}
-                      pendingRsvpCount={eventForCard.pendingRsvpCount}
-                    />
-                  );
-                })}
-              </ScrollView>
-            </View>
-          )
-        ) : (
-          <>
-            {/* Returning: section 1 — Up Next */}
-            <View style={{ marginBottom: SECTION_GAP }}>
-              <HomeSectionHeader
-                title="Up Next"
-                action={{ label: "See all", onPress: () => router.push("/events") }}
-              />
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                snapToInterval={CARD_WIDTH + spacing.lg}
-                decelerationRate="fast"
-                contentContainerStyle={{ gap: spacing.lg, paddingRight: spacing.xxl }}
-              >
-                {upNextSorted.slice(0, 3).map((event) => (
-                  <EventCard
-                    key={event.id}
-                    eventId={event.id}
-                    title={event.title}
-                    dateTime={formatEventDateForCards(event.dateTime)}
-                    eventType={event.eventType}
-                    coverKey={event.coverKey}
-                    coverUrl={event.coverUrl}
-                    onPress={() => handleEventPress(event)}
-                    statusPill={userPhone ? getEventStatusPill(event, userPhone) : undefined}
-                    cancelled={event.status === "cancelled"}
-                    width={CARD_WIDTH}
-                    isHost={areSamePhone(event.hostPhone, userPhone)}
-                    pendingRsvpCount={event.pendingRsvpCount}
-                  />
-                ))}
-              </ScrollView>
-            </View>
-
-            {/* Returning: section 2 — Recommended if we have prefs, otherwise Featured this week */}
-            {showRecommended ? (
-              <View style={{ marginBottom: SECTION_GAP }}>
-                <HomeSectionHeader
-                  title="Recommended for you"
-                  action={{ label: "See all", onPress: goToRecommendedDiscover }}
-                />
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  snapToInterval={CARD_WIDTH + spacing.lg}
-                  decelerationRate="fast"
-                  contentContainerStyle={{ gap: spacing.lg, paddingRight: spacing.xxl }}
-                >
-                  {recommendedEvents.slice(0, 3).map((event) => {
-                    const eventForCard = userEventsById.get(event.id) ?? event;
-                    return (
-                      <EventCard
-                        key={event.id}
-                        eventId={event.id}
-                        title={event.title}
-                        dateTime={formatEventDateForCards(event.dateTime)}
-                        eventType={event.eventType}
-                        coverKey={event.coverKey}
-                        coverUrl={event.coverUrl}
-                        onPress={() => {
-                          if (event.eventType) recordEventView(event.eventType, userPhone);
-                          router.push({ pathname: "/events/[id]", params: { id: event.id } });
-                        }}
-                        statusPill={userPhone ? getEventStatusPill(eventForCard, userPhone) : undefined}
-                        cancelled={eventForCard.status === "cancelled"}
-                        isHost={areSamePhone(eventForCard.hostPhone, userPhone)}
-                        width={CARD_WIDTH}
-                        pendingRsvpCount={eventForCard.pendingRsvpCount}
-                      />
-                    );
-                  })}
-                </ScrollView>
-              </View>
-            ) : (
-              featuredEvents.length > 0 && (
-                <View style={{ marginBottom: SECTION_GAP }}>
-                  <HomeSectionHeader
-                    title="Featured this week"
-                    action={{ label: "See all", onPress: goToFeaturedDiscover }}
-                  />
-                  <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    snapToInterval={CARD_WIDTH + spacing.lg}
-                    decelerationRate="fast"
-                    contentContainerStyle={{ gap: spacing.lg, paddingRight: spacing.xxl }}
-                  >
-                    {featuredEvents.map((event) => {
-                      const eventForCard = userEventsById.get(event.id) ?? event;
-                      return (
-                        <EventCard
-                          key={event.id}
-                          eventId={event.id}
-                          title={event.title}
-                          dateTime={formatEventDateForCards(event.dateTime)}
-                          eventType={event.eventType}
-                          coverKey={event.coverKey}
-                          coverUrl={event.coverUrl}
-                          onPress={() => {
-                            if (event.eventType) recordEventView(event.eventType, userPhone);
-                            router.push({ pathname: "/events/[id]", params: { id: event.id } });
-                          }}
-                          statusPill={userPhone ? getEventStatusPill(eventForCard, userPhone) : undefined}
-                          cancelled={eventForCard.status === "cancelled"}
-                          isHost={areSamePhone(eventForCard.hostPhone, userPhone)}
-                          width={CARD_WIDTH}
-                          pendingRsvpCount={eventForCard.pendingRsvpCount}
-                        />
-                      );
-                    })}
-                  </ScrollView>
-                </View>
-              )
-            )}
-          </>
+        {next ? (
+          <NextEvent event={next} userPhone={userPhone} width={contentWidth} gutter={gutter} wide={wide} screenHeight={height} />
+        ) : firstLoad ? (
+          <View style={{ width: contentWidth, alignSelf: "center" }}>
+            <LoadingRows count={3} />
+          </View>
+        ) : error ? null : (
+          <View style={{ width: contentWidth, alignSelf: "center" }}>
+            <EmptyState
+              title="No plans yet"
+              text="Start something, or open an invite with the code your host sent you."
+              action={{ label: "Create an event", icon: "add", onPress: () => router.push("/events/create") }}
+            />
+          </View>
         )}
+
+        {later.length > 0 ? (
+          <View style={{ width: contentWidth, alignSelf: "center", marginTop: spacing.xxxl, gap: spacing.md }}>
+            <HomeSectionHeader title="After that" action={{ label: "All events", onPress: () => router.push("/events") }} />
+            <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: spacing.xxxl, rowGap: spacing.xl }}>
+              {later.slice(0, 4).map((event) => (
+                <EventRow key={event.id} event={event} userPhone={userPhone} width={rowWidth} onPress={() => openEvent(event)} />
+              ))}
+            </View>
+          </View>
+        ) : null}
+
+        {publicPicks.length > 0 ? (
+          <View style={{ marginTop: spacing.xxxxl, gap: spacing.md }}>
+            <View style={{ width: contentWidth, alignSelf: "center" }}>
+              <HomeSectionHeader title="Open to everyone" action={{ label: "See all", onPress: () => router.push("/discover") }} />
+            </View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              decelerationRate="fast"
+              snapToInterval={cardWidth + spacing.lg}
+              contentContainerStyle={{ gap: spacing.lg, paddingHorizontal: gutter }}
+            >
+              {publicPicks.map((event) => (
+                <EventCard
+                  key={event.id}
+                  event={userEventsById.get(event.id) ?? event}
+                  userPhone={userPhone}
+                  width={cardWidth}
+                  onPress={() => {
+                    if (event.eventType) recordEventView(event.eventType, userPhone);
+                    router.push({ pathname: "/events/[id]", params: { id: event.id } });
+                  }}
+                />
+              ))}
+            </ScrollView>
+          </View>
+        ) : null}
       </ScrollView>
 
       <JoinWithCodeModal
@@ -466,14 +208,57 @@ export default function Home() {
           router.push({ pathname: "/events/[id]", params: { id, inviteCode } });
         }}
       />
+    </TabScreen>
+  );
+}
 
-      <BottomNavBar
-        activeLabel="Home"
-        onCreatePress={() => router.push("/events/create")}
-        onEventsPress={() => router.push("/events")}
-        onProfilePress={() => router.push("/profile")}
-        onDiscoverPress={() => router.push("/discover")}
+interface NextEventProps {
+  event: Event;
+  userPhone: string;
+  width: number;
+  gutter: number;
+  wide: boolean;
+  screenHeight: number;
+}
+
+/** The next thing you are part of, as big as the screen allows. */
+function NextEvent({ event, userPhone, width, gutter, wide, screenHeight }: NextEventProps) {
+  const status = getEventStatus(event, userPhone);
+  const photoWidth = wide ? width : width + gutter * 2;
+  const photoHeight = wide ? 420 : Math.round(Math.min(photoWidth * 0.98, screenHeight * 0.46));
+  const markWidth = wide ? Math.min(560, width - 80) : width;
+  return (
+    <Pressable
+      onPress={() => openEvent(event)}
+      accessibilityRole="button"
+      accessibilityLabel={`Next: ${describeEvent(event, userPhone)}`}
+      style={({ pressed }) => ({ alignSelf: "center", width: photoWidth, opacity: pressed ? 0.85 : 1 })}
+    >
+      <Cover {...event} width={photoWidth} height={photoHeight} radius={wide ? radius.xs : 0} />
+      <LinearGradient
+        colors={["rgba(20,18,19,0)", "rgba(20,18,19,0.86)", colors.background]}
+        locations={[0, 0.72, 1]}
+        style={{ position: "absolute", left: 0, right: 0, top: photoHeight * 0.42, height: photoHeight * 0.58 + 1 }}
       />
-    </View>
+      <View style={{ marginTop: wide ? -190 : -86, paddingHorizontal: wide ? 40 : gutter, gap: spacing.md }}>
+        <TitleMark title={event.title} width={markWidth} minHeight={wide ? 120 : 96} maxHeight={wide ? 150 : 170} />
+        <View style={{ gap: spacing.xs }}>
+          <Text style={{ fontSize: typography.sizes.xl, fontWeight: typography.weights.semibold, color: colors.text }}>
+            {formatEventDate(event.dateTime)}
+          </Text>
+          <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", columnGap: spacing.lg, rowGap: 4 }}>
+            {event.location ? (
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 5, flexShrink: 1 }}>
+                <Ionicons name="location-outline" size={17} color={colors.textMuted} />
+                <Text numberOfLines={1} style={{ fontSize: typography.sizes.md, color: colors.textMuted, flexShrink: 1 }}>
+                  {event.location}
+                </Text>
+              </View>
+            ) : null}
+            {status ? <StatusText status={status} size={typography.sizes.md} /> : null}
+          </View>
+        </View>
+      </View>
+    </Pressable>
   );
 }

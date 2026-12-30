@@ -4,7 +4,6 @@ import {
   Text,
   ScrollView,
   Pressable,
-  Alert,
   ImageBackground,
   Image,
   Dimensions,
@@ -14,6 +13,7 @@ import {
   Platform,
   Modal,
 } from "react-native";
+import { Alert } from "../../src/utils/alert";
 import { useLocalSearchParams, router, Stack, useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";

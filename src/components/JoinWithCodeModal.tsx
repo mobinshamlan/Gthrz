@@ -1,12 +1,10 @@
 import { useState, useEffect } from "react";
-import { View, Text, TextInput, Modal, Pressable, ActivityIndicator, Alert } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useEvents } from "../state/eventsStore";
-import { useKeyboardInset } from "../hooks/useKeyboardInset";
-import { colors } from "../theme/colors";
-import { spacing } from "../theme/spacing";
-import { typography } from "../theme/typography";
-import { radius } from "../theme/radius";
+import { AppButton } from "./AppButton";
+import { AppInput } from "./AppInput";
+import { Sheet } from "./ui/Sheet";
+
+const CODE_LENGTH = 6;
 
 export interface JoinWithCodeModalProps {
   visible: boolean;
@@ -16,8 +14,6 @@ export interface JoinWithCodeModalProps {
 
 export function JoinWithCodeModal({ visible, onClose, onJoined }: JoinWithCodeModalProps) {
   const { fetchEventByInviteCode } = useEvents();
-  const insets = useSafeAreaInsets();
-  const keyboardInset = useKeyboardInset();
   const [inviteCode, setInviteCode] = useState("");
   const [inviteError, setInviteError] = useState("");
   const [joiningWithCode, setJoiningWithCode] = useState(false);
@@ -30,7 +26,7 @@ export function JoinWithCodeModal({ visible, onClose, onJoined }: JoinWithCodeMo
   }, [visible]);
 
   const handleJoin = async () => {
-    if (inviteCode.length !== 6) return;
+    if (inviteCode.length !== CODE_LENGTH) return;
     setJoiningWithCode(true);
     setInviteError("");
     try {
@@ -38,12 +34,12 @@ export function JoinWithCodeModal({ visible, onClose, onJoined }: JoinWithCodeMo
       if (result.kind === "ok") {
         const { event } = result;
         if (event.status === "cancelled") {
-          Alert.alert("Can't join", "This event has been cancelled.");
+          setInviteError("This event was cancelled by the host.");
           return;
         }
         const eventMs = new Date(event.dateTime).getTime();
         if (!Number.isNaN(eventMs) && eventMs < Date.now()) {
-          Alert.alert("Can't join", "This event has already passed.");
+          setInviteError("This event has already happened.");
           return;
         }
         onClose();
@@ -51,7 +47,7 @@ export function JoinWithCodeModal({ visible, onClose, onJoined }: JoinWithCodeMo
         return;
       }
       if (result.kind === "invalid_code") {
-        setInviteError("Invalid code");
+        setInviteError("No event has this code. Check it with the host.");
         return;
       }
       if (result.kind === "network") {
@@ -65,132 +61,40 @@ export function JoinWithCodeModal({ visible, onClose, onJoined }: JoinWithCodeMo
   };
 
   return (
-    <Modal
+    <Sheet
       visible={visible}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}
+      onClose={onClose}
+      title="Join with a code"
+      text="The host has a six-letter code for the event."
+      footer={
+        <AppButton
+          title={joiningWithCode ? "Looking it up" : "Find the event"}
+          onPress={handleJoin}
+          disabled={inviteCode.length !== CODE_LENGTH}
+          loading={joiningWithCode}
+          size="lg"
+          fullWidth
+        />
+      }
     >
-      <Pressable
-        style={{
-          flex: 1,
-          backgroundColor: "rgba(0, 0, 0, 0.6)",
-          justifyContent: "flex-end",
+      <AppInput
+        accessibilityLabel="Invite code"
+        placeholder="ABC123"
+        value={inviteCode}
+        onChangeText={(text) => {
+          setInviteCode(text.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, CODE_LENGTH));
+          setInviteError("");
         }}
-        onPress={onClose}
-      >
-        <Pressable
-          style={{
-            backgroundColor: colors.surface,
-            borderTopLeftRadius: radius.xxl,
-            borderTopRightRadius: radius.xxl,
-            paddingHorizontal: spacing.xxl,
-            paddingTop: spacing.xl,
-            paddingBottom: keyboardInset > 0 ? spacing.lg : spacing.xxl + (insets.bottom ?? 0),
-            marginBottom: keyboardInset,
-            borderWidth: 0.5,
-            borderColor: "rgba(255, 255, 255, 0.06)",
-            borderBottomWidth: 0,
-          }}
-          onPress={(e) => e.stopPropagation()}
-        >
-          <Text
-            style={{
-              fontSize: typography.sizes.xl,
-              fontWeight: typography.weights.bold,
-              color: colors.text,
-              marginBottom: spacing.xs,
-            }}
-          >
-            Join with code
-          </Text>
-          <Text
-            style={{
-              fontSize: typography.sizes.sm,
-              color: colors.textMuted,
-              marginBottom: spacing.lg,
-            }}
-          >
-            Enter the 6-character invite code from the host
-          </Text>
-          <TextInput
-            placeholder="XXXXXX"
-            placeholderTextColor={colors.textDim}
-            value={inviteCode}
-            onChangeText={(text) => {
-              setInviteCode(text.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6));
-              setInviteError("");
-            }}
-            autoCapitalize="characters"
-            maxLength={6}
-            editable={!joiningWithCode}
-            style={{
-              backgroundColor: colors.surfaceLight,
-              borderRadius: radius.lg,
-              paddingVertical: spacing.lg,
-              paddingHorizontal: spacing.lg,
-              fontSize: typography.sizes.xl,
-              color: colors.text,
-              letterSpacing: 6,
-              textAlign: "center",
-              textAlignVertical: "center",
-              borderWidth: 1,
-              borderColor: inviteError ? colors.error : colors.border,
-              marginBottom: spacing.sm,
-            }}
-          />
-          {inviteError ? (
-            <Text
-              style={{
-                fontSize: typography.sizes.xs,
-                color: colors.error,
-                marginBottom: spacing.md,
-              }}
-            >
-              {inviteError}
-            </Text>
-          ) : null}
-          <Pressable
-            onPress={handleJoin}
-            disabled={inviteCode.length !== 6 || joiningWithCode}
-            style={{
-              backgroundColor: inviteCode.length === 6 ? colors.primary : colors.border,
-              paddingVertical: spacing.lg,
-              borderRadius: radius.lg,
-              alignItems: "center",
-              marginBottom: spacing.md,
-            }}
-          >
-            {joiningWithCode ? (
-              <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-                <ActivityIndicator size="small" color={colors.background} />
-                <Text
-                  style={{
-                    fontSize: typography.sizes.md,
-                    fontWeight: typography.weights.semibold,
-                    color: colors.background,
-                  }}
-                >
-                  Joining…
-                </Text>
-              </View>
-            ) : (
-              <Text
-                style={{
-                  fontSize: typography.sizes.md,
-                  fontWeight: typography.weights.semibold,
-                  color: inviteCode.length === 6 ? colors.background : colors.textMuted,
-                }}
-              >
-                Join
-              </Text>
-            )}
-          </Pressable>
-          <Pressable onPress={onClose} style={{ alignItems: "center", paddingVertical: spacing.sm }}>
-            <Text style={{ fontSize: typography.sizes.sm, color: colors.textMuted }}>Cancel</Text>
-          </Pressable>
-        </Pressable>
-      </Pressable>
-    </Modal>
+        onSubmitEditing={handleJoin}
+        autoCapitalize="characters"
+        autoCorrect={false}
+        autoComplete="off"
+        autoFocus
+        maxLength={CODE_LENGTH}
+        editable={!joiningWithCode}
+        error={inviteError}
+        style={{ height: 68, fontSize: 30, fontWeight: "800", letterSpacing: 8, textAlign: "center" }}
+      />
+    </Sheet>
   );
 }

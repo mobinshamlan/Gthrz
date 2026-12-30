@@ -1,26 +1,22 @@
-import { View, Text, FlatList, ActivityIndicator, Pressable, TextInput, useWindowDimensions } from "react-native";
-import { router, useFocusEffect, Stack } from "expo-router";
-import { useCallback, useState, useMemo, useEffect } from "react";
-import { useEvents, Event } from "../src/state/eventsStore";
-import { Screen } from "../src/components/Screen";
-import { StackScreenTopBar } from "../src/components/StackScreenTopBar";
-import { Card } from "../src/components/Card";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { FlatList, View } from "react-native";
+import { router, useFocusEffect } from "expo-router";
+import { AppButton } from "../src/components/AppButton";
 import { EventCard } from "../src/components/EventCard";
 import { JoinWithCodeModal } from "../src/components/JoinWithCodeModal";
 import { SortSheet, type SortOption } from "../src/components/SortSheet";
-import { colors } from "../src/theme/colors";
-import { spacing } from "../src/theme/spacing";
-import { typography } from "../src/theme/typography";
-import { radius } from "../src/theme/radius";
-import { EventType } from "../src/lib/supabase";
-import { recordEventView, recordJoinWithCode } from "../src/utils/preferences";
+import { TabScreen, useTabPadding } from "../src/components/TabScreen";
+import { EmptyState } from "../src/components/ui/EmptyState";
+import { LoadingCards } from "../src/components/ui/Loading";
+import { SearchBar } from "../src/components/ui/SearchBar";
+import { TitleMark } from "../src/components/ui/TitleMark";
+import { useLayout } from "../src/hooks/useLayout";
+import type { EventType } from "../src/lib/supabase";
+import { useEvents, type Event } from "../src/state/eventsStore";
 import { onboardingStore } from "../src/state/onboardingStore";
-import { formatEventDateForCards } from "../src/utils/formatEventDate";
-import { getEventStatusPill } from "../src/utils/eventStatusPill";
+import { spacing } from "../src/theme/spacing";
 import { areSamePhone } from "../src/utils/phone";
-
-const LIST_PADDING_H = 16;
-const GRID_GAP = 12;
+import { recordEventView, recordJoinWithCode } from "../src/utils/preferences";
 
 /** Main feed: first batch + each scroll load */
 const DISCOVER_INITIAL_COUNT = 12;
@@ -51,13 +47,16 @@ function compareDiscoverNewest(a: Event, b: Event, goingCounts: Record<string, n
 }
 
 export default function DiscoverScreen() {
-  const { width: screenWidth } = useWindowDimensions();
-  const gridCardWidth = (screenWidth - LIST_PADDING_H * 2 - GRID_GAP) / 2;
+  const { wide, contentWidth } = useLayout();
+  const pad = useTabPadding();
+  const columns = wide ? 4 : 2;
+  const gap = wide ? spacing.xxl : spacing.lg;
+  const cardWidth = Math.floor((contentWidth - gap * (columns - 1)) / columns);
 
   const { fetchPublicEvents, getGoingCountsForEventIds, events: userEvents, fetchEvents } = useEvents();
   const [publicEvents, setPublicEvents] = useState<Event[]>([]);
   const [goingCounts, setGoingCounts] = useState<Record<string, number>>({});
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [listVisibleCount, setListVisibleCount] = useState(DISCOVER_INITIAL_COUNT);
   const userEventsById = new Map((userEvents ?? []).map((e) => [e.id, e]));
 
@@ -145,200 +144,64 @@ export default function DiscoverScreen() {
   }, [listVisibleCount, discoverSortedEvents.length]);
 
   return (
-    <Screen padding={false} topPadding={0}>
-      <Stack.Screen options={{ headerShown: false }} />
-      <StackScreenTopBar
-        title="Discover"
-        onBack={() => router.back()}
-        right={
-          <Pressable
-            onPress={() => setShowJoinModal(true)}
-            style={({ pressed }) => ({
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 2,
-              backgroundColor: colors.surfaceLight,
-              borderRadius: radius.full,
-              paddingHorizontal: spacing.lg,
-              paddingVertical: spacing.sm,
-              overflow: "hidden",
-              opacity: pressed ? 0.6 : 1,
-            })}
-          >
-            <Text
-              style={{
-                fontSize: typography.sizes.md,
-                fontWeight: typography.weights.medium,
-                color: colors.text,
-              }}
-              numberOfLines={1}
-            >
-              Join +
-            </Text>
-          </Pressable>
-        }
-      />
+    <TabScreen active="discover">
       <FlatList
-        data={loading ? [] : displayedEvents}
+        key={columns}
+        data={loading && publicEvents.length === 0 ? [] : displayedEvents}
         keyExtractor={(item) => item.id}
-        numColumns={2}
-        columnWrapperStyle={{ marginBottom: GRID_GAP, gap: GRID_GAP }}
+        numColumns={columns}
+        columnWrapperStyle={{ gap, marginBottom: spacing.xxl }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        contentContainerStyle={{
-          paddingHorizontal: LIST_PADDING_H,
-          paddingBottom: spacing.xxl,
-          flexGrow: 1,
-        }}
+        contentContainerStyle={{ width: contentWidth, alignSelf: "center", paddingTop: pad.top, paddingBottom: pad.bottom }}
         ListHeaderComponent={
-          <>
-            <Text
-              style={{
-                fontSize: typography.sizes.xs,
-                color: colors.textMuted,
-                letterSpacing: 0.5,
-                marginBottom: spacing.lg,
-              }}
-            >
-              Browse public events
-            </Text>
-
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "stretch",
-                gap: spacing.md,
-                marginBottom: spacing.xl,
-              }}
-            >
-              <View style={{ flex: 1, position: "relative", minHeight: 44 }}>
-                <TextInput
-                  placeholder="Search by title or location..."
-                  placeholderTextColor={colors.textDim}
+          <View style={{ gap: spacing.xl, paddingBottom: spacing.xl }}>
+            <TitleMark title="Discover" role="header" width={wide ? 520 : contentWidth} height={wide ? 84 : 68} />
+            <View style={{ flexDirection: wide ? "row" : "column", gap: spacing.md }}>
+              <View style={{ flex: wide ? 1 : undefined }}>
+                <SearchBar
                   value={searchQuery}
-                  onChangeText={setSearchQuery}
-                  style={{
-                    backgroundColor: colors.surfaceLight,
-                    borderRadius: radius.md,
-                    paddingVertical: spacing.md,
-                    paddingHorizontal: spacing.lg,
-                    paddingRight: searchQuery.length > 0 ? 44 : spacing.lg,
-                    fontSize: typography.sizes.md,
-                    color: colors.text,
-                    minHeight: 44,
-                    height: 44,
-                    textAlignVertical: "center",
-                    borderWidth: 0,
-                  }}
+                  onChange={setSearchQuery}
+                  placeholder="Search by name or place"
+                  onSort={() => setShowSortModal(true)}
+                  sorted={sortBy !== "soonest"}
                 />
-                {searchQuery.length > 0 && (
-                  <Pressable
-                    onPress={() => setSearchQuery("")}
-                    hitSlop={8}
-                    style={{
-                      position: "absolute",
-                      right: spacing.md,
-                      top: 0,
-                      bottom: 0,
-                      justifyContent: "center",
-                    }}
-                  >
-                    <Text style={{ fontSize: 18, color: colors.textMuted }}>×</Text>
-                  </Pressable>
-                )}
               </View>
-              <Pressable
-                onPress={() => setShowSortModal(true)}
-                style={({ pressed }) => ({
-                  width: 44,
-                  minWidth: 44,
-                  height: 44,
-                  borderRadius: radius.full,
-                  backgroundColor: colors.surfaceLight,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  opacity: pressed ? 0.7 : 1,
-                  borderWidth: 1,
-                  borderColor: colors.border,
-                })}
-              >
-                <Text style={{ fontSize: 18, color: colors.textMuted }}>⇅</Text>
-              </Pressable>
+              {wide ? (
+                <AppButton title="Join with a code" icon="keypad-outline" variant="secondary" onPress={() => setShowJoinModal(true)} />
+              ) : null}
             </View>
-          </>
-        }
-        ListFooterComponent={
-          showShowMore ? (
-            <View style={{ width: "100%" }}>
-              <Pressable
-                onPress={handleShowMore}
-                style={{
-                  paddingVertical: spacing.lg,
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <Text
-                  style={{
-                    fontSize: typography.sizes.sm,
-                    fontWeight: typography.weights.semibold,
-                    color: colors.primary,
-                  }}
-                >
-                  Show more
-                </Text>
-              </Pressable>
-            </View>
-          ) : null
+          </View>
         }
         ListEmptyComponent={
           loading ? (
-            <View style={{ alignItems: "center", paddingVertical: spacing.xxl }}>
-              <ActivityIndicator size="large" color={colors.primary} />
-              <Text style={{ marginTop: spacing.md, fontSize: typography.sizes.sm, color: colors.textMuted }}>
-                Loading public events...
-              </Text>
-            </View>
+            <LoadingCards width={cardWidth} count={columns * 2} gap={gap} />
+          ) : searchQuery.trim() ? (
+            <EmptyState
+              title="No match"
+              text={`Nothing public fits “${searchQuery.trim()}”.`}
+              action={{ label: "Clear search", onPress: () => setSearchQuery("") }}
+            />
           ) : (
-            <Card>
-              <Text
-                style={{
-                  fontSize: typography.sizes.sm,
-                  color: colors.textMuted,
-                  textAlign: "center",
-                }}
-              >
-                {searchQuery.trim()
-                  ? "No events match your search."
-                  : "No public events available right now. Check back later!"}
-              </Text>
-            </Card>
+            <EmptyState
+              title="All quiet"
+              text="There are no public events right now. Got an invite code from someone?"
+              action={{ label: "Join with a code", icon: "keypad-outline", onPress: () => setShowJoinModal(true) }}
+            />
           )
         }
-        renderItem={({ item: event }) => {
-          const eventForCard = userEventsById.get(event.id) ?? event;
-          return (
-            <View style={{ width: gridCardWidth }}>
-              <EventCard
-                eventId={event.id}
-                title={event.title}
-                dateTime={formatEventDateForCards(event.dateTime)}
-                eventType={event.eventType}
-                coverKey={event.coverKey}
-                coverUrl={event.coverUrl}
-                onPress={() => handleEventPress(event)}
-                statusPill={userPhone ? getEventStatusPill(eventForCard, userPhone) : undefined}
-                cancelled={eventForCard.status === "cancelled"}
-                isHost={areSamePhone(eventForCard.hostPhone, userPhone)}
-                width={gridCardWidth}
-                posterHeight={215}
-                compact
-                pendingRsvpCount={eventForCard.pendingRsvpCount}
-              />
-            </View>
-          );
-        }}
+        ListFooterComponent={
+          showShowMore ? <AppButton title="Show more" variant="secondary" onPress={handleShowMore} style={{ alignSelf: "center" }} /> : null
+        }
+        renderItem={({ item: event }) => (
+          <EventCard
+            event={userEventsById.get(event.id) ?? event}
+            userPhone={userPhone}
+            width={cardWidth}
+            onPress={() => handleEventPress(event)}
+          />
+        )}
       />
 
       <JoinWithCodeModal
@@ -349,13 +212,7 @@ export default function DiscoverScreen() {
           router.push({ pathname: "/events/[id]", params: { id, inviteCode } });
         }}
       />
-
-      <SortSheet
-        visible={showSortModal}
-        onClose={() => setShowSortModal(false)}
-        value={sortBy}
-        onSelect={setSortBy}
-      />
-    </Screen>
+      <SortSheet visible={showSortModal} onClose={() => setShowSortModal(false)} value={sortBy} onSelect={setSortBy} />
+    </TabScreen>
   );
 }

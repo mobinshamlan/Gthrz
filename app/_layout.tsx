@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { View, ActivityIndicator } from "react-native";
+import { View } from "react-native";
 import { Stack, Redirect, useSegments, useRootNavigationState } from "expo-router";
 import { EventsProvider } from "../src/state/eventsStore";
 import { FavoritesProvider } from "../src/state/favoritesStore";
@@ -7,6 +7,10 @@ import { onboardingStore } from "../src/state/onboardingStore";
 import { syncCurrentProfileFromServer } from "../src/lib/auth";
 import { savePushTokenForUser } from "../src/lib/notifications";
 import { supabase } from "../src/lib/supabase";
+import { LogoWord } from "../src/components/LogoWord";
+import { TestBar } from "../src/components/TestBar";
+import { DialogHost } from "../src/components/ui/DialogHost";
+import { TEST_BACKEND } from "../src/lib/testBackend";
 import { colors } from "../src/theme/colors";
 
 function OnboardingGate({ children }: { children: React.ReactNode }) {
@@ -67,7 +71,7 @@ function OnboardingGate({ children }: { children: React.ReactNode }) {
           alignItems: "center",
         }}
       >
-        <ActivityIndicator size="large" color={colors.primary} />
+        <LogoWord size={96} />
       </View>
     );
   }
@@ -82,87 +86,20 @@ function OnboardingGate({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+/** Screens draw their own top bar, so the stack only decides how they come and go. */
 export default function RootLayout() {
   return (
     <EventsProvider>
       <FavoritesProvider>
-      <OnboardingGate>
-        <Stack
-          screenOptions={{
-            headerStyle: {
-              backgroundColor: colors.background,
-            },
-            headerTintColor: colors.text,
-            headerTitleStyle: {
-              fontWeight: "600",
-            },
-            headerShadowVisible: false,
-            headerBackTitle: "Back",
-            contentStyle: {
-              backgroundColor: colors.background,
-            },
-          }}
-        >
-          {/* Main screens */}
-          <Stack.Screen name="index" options={{ headerShown: false }} />
-          <Stack.Screen
-            name="profile"
-            options={{ title: "Profile", headerBackTitle: "Home" }}
-          />
-          <Stack.Screen
-            name="profile/edit"
-            options={{ title: "Edit profile", headerBackTitle: "Profile" }}
-          />
-          <Stack.Screen
-            name="profile/saved"
-            options={{ title: "Saved", headerBackTitle: "Profile" }}
-          />
-          <Stack.Screen
-            name="profile/about"
-            options={{ title: "About", headerBackTitle: "Profile" }}
-          />
-          <Stack.Screen
-            name="events/index"
-            options={{ title: "Events", headerBackTitle: "Home" }}
-          />
-          <Stack.Screen
-            name="events/create"
-            options={{ title: "Create Event", headerBackTitle: "Events" }}
-          />
-          <Stack.Screen
-            name="events/[id]"
-            options={{
-              title: "",
-              headerBackTitle: "Events",
-              headerTransparent: true,
-              contentStyle: { backgroundColor: "transparent" },
-            }}
-          />
-          <Stack.Screen
-            name="events/hosting"
-            options={{ title: "Hosting", headerBackTitle: "Events" }}
-          />
-          <Stack.Screen
-            name="events/going"
-            options={{ title: "Going / Pending", headerBackTitle: "Events" }}
-          />
-          <Stack.Screen
-            name="events/edit/[id]"
-            options={{ title: "Edit event", headerBackTitle: "Back" }}
-          />
-          <Stack.Screen
-            name="discover"
-            options={{ title: "Discover", headerBackTitle: "Home" }}
-          />
-
-          {/* Onboarding screens */}
-          <Stack.Screen name="onboarding/index" options={{ headerShown: false }} />
-          <Stack.Screen name="onboarding/value-props" options={{ headerShown: false }} />
-          <Stack.Screen name="onboarding/phone" options={{ headerShown: false }} />
-          <Stack.Screen name="onboarding/verify" options={{ headerShown: false }} />
-          <Stack.Screen name="onboarding/profile" options={{ headerShown: false }} />
-        </Stack>
-      </OnboardingGate>
+        <View style={{ flex: 1, backgroundColor: colors.background }}>
+          {TEST_BACKEND ? <TestBar /> : null}
+          <View style={{ flex: 1 }}>
+            <OnboardingGate>
+              <Stack screenOptions={{ headerShown: false, title: "Gthrz", contentStyle: { backgroundColor: colors.background } }} />
+            </OnboardingGate>
+          </View>
+          <DialogHost />
+        </View>
       </FavoritesProvider>
     </EventsProvider>
   );

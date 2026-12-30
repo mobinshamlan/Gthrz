@@ -1,49 +1,30 @@
+/** Taken from the logo: near-black, cream, and one blue. Photos bring every other colour. */
 export const colors = {
-  // Backgrounds
-  background: "#0B0D10",
-  surface: "#141619",
-  surfaceLight: "#1C1F24",
-  surfaceLighter: "#252A30",
+  // Grounds, warm near-blacks around the logo's own #191617
+  background: "#141213",
+  surface: "#1D1A1B",
+  surfaceLight: "#282425",
+  surfaceLighter: "#353031",
 
-  // Text
-  text: "#FFFFFF",
-  textMuted: "#8E8E93",
-  textDim: "#5E5E63",
+  // Text, all readable on every ground above
+  text: "#F4F4F2",
+  textMuted: "#B8B3B0",
+  textDim: "#979190",
 
-  // Primary (Purple)
-  primary: "#7B68EE",
-  primaryLight: "#9D7BEE",
-  primaryDark: "#6B5DD3",
+  // The one accent: the main action, and what you chose
+  primary: "#59A2E5",
+  primaryPressed: "#7DB7EC",
+  onPrimary: "#191617",
+  primarySoft: "rgba(89, 162, 229, 0.16)",
 
-  // Accent colors
-  coral: "#FF6B6B",
-  coralLight: "#FF8A8A",
-  mint: "#4ECDC4",
-  mintLight: "#6ED9D2",
+  error: "#FF8577",
+  errorSoft: "rgba(255, 133, 119, 0.14)",
 
-  // Gradient arrays for LinearGradient
-  primaryGradient: ["#9D7BEE", "#6B5DD3"] as const,
-  coralGradient: ["#FF8A8A", "#FF5252"] as const,
-  heroGradient: ["#4A3F8C", "#2D2654", "#1A1832"] as const,
-  posterGradient1: ["#FF6B6B", "#FF8E53"] as const,
-  posterGradient2: ["#667EEA", "#764BA2"] as const,
-  posterGradient3: ["#11998E", "#38EF7D"] as const,
+  border: "rgba(244, 244, 242, 0.12)",
+  borderStrong: "rgba(244, 244, 242, 0.24)",
 
-  // Status
-  error: "#FF4757",
-  success: "#2ED573",
-  warning: "#FFA502",
-
-  // Borders
-  border: "#2A2D32",
-  borderLight: "#3A3D42",
-
-  // Overlay
-  overlay: "rgba(0, 0, 0, 0.6)",
-  overlayLight: "rgba(255, 255, 255, 0.1)",
-  overlayWhite10: "rgba(255, 255, 255, 0.1)",
-  overlayWhite15: "rgba(255, 255, 255, 0.15)",
-  overlayWhite20: "rgba(255, 255, 255, 0.2)",
-  primaryLight20: "rgba(123, 104, 238, 0.2)",
-  coralLight20: "rgba(255, 107, 107, 0.2)",
+  /** Behind sheets and dialogs */
+  overlay: "rgba(10, 8, 9, 0.72)",
+  /** Behind small controls that sit on a photo */
+  onPhoto: "rgba(20, 18, 19, 0.62)",
 };

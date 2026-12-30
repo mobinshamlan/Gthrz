@@ -292,7 +292,7 @@ export function LocationPickerModal({
                     width: 32,
                     height: 32,
                     borderRadius: 16,
-                    backgroundColor: colors.primaryLight20,
+                    backgroundColor: colors.primarySoft,
                     alignItems: "center",
                     justifyContent: "center",
                   }}
