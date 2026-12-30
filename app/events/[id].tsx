@@ -128,7 +128,7 @@ export default function EventDetailScreen() {
 
   const essentials = (
     <View style={{ gap: spacing.xl }}>
-      <Tags event={event} bleed={wide ? spacing.xxl : gutter} />
+      <Tags event={event} />
       <TitleMark
         title={eventData.title}
         width={wide ? columnWidth - spacing.xxl * 2 : content}
@@ -356,8 +356,8 @@ function Place({ event }: { event: EventDetails }) {
   );
 }
 
-/** Who, for whom and how many, at a glance. Slides when it does not fit. */
-function Tags({ event, bleed }: { event: EventDetails; bleed: number }) {
+/** Who, for whom and how many, at a glance. */
+function Tags({ event }: { event: EventDetails }) {
   const { eventData, isHostMode, attendanceCount, capacity } = event;
   const isPublic = eventData.visibility === "public";
   const type = getEventTypeLabel(eventData.eventType).label;
@@ -372,17 +372,18 @@ function Tags({ event, bleed }: { event: EventDetails; bleed: number }) {
           spoken: capacity === null ? `${attendanceCount} going` : `${attendanceCount} of ${capacity} places taken`,
         }]
       : []),
-    ...(eventData.approvalRequired ? [{ icon: "person-add-outline" as const, label: "Approval", spoken: "The host approves guests" }] : []),
+    // Only useful before you are in.
+    ...(eventData.approvalRequired && !isHostMode && event.rsvpStatus !== "going" ? [{ icon: "person-add-outline" as const, label: "Approval", spoken: "The host approves guests" }] : []),
     ...(type ? [{ icon: "pricetag-outline" as const, label: type }] : []),
   ];
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginHorizontal: -bleed }} contentContainerStyle={{ gap: 6, paddingHorizontal: bleed }}>
+    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
       {tags.map(({ icon, label, spoken }) => (
         <View
           key={icon}
           accessible
           accessibilityLabel={spoken ?? label}
-          style={{ height: 30, flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, borderRadius: radius.full, backgroundColor: colors.surfaceLight }}
+          style={{ height: 30, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, borderRadius: radius.full, backgroundColor: colors.surfaceLight }}
         >
           <Ionicons name={icon} size={13} color={colors.textMuted} />
           <Text numberOfLines={1} style={{ fontSize: 13, color: colors.textMuted, fontVariant: ["tabular-nums"], maxWidth: 160 }}>
@@ -390,7 +391,7 @@ function Tags({ event, bleed }: { event: EventDetails; bleed: number }) {
           </Text>
         </View>
       ))}
-    </ScrollView>
+    </View>
   );
 }
 

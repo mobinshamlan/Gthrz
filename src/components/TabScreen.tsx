@@ -10,9 +10,9 @@ import { Screen } from "./Screen";
 export function TabScreen({ active, children }: { active: MainTab; children: ReactNode }) {
   const { wide } = useLayout();
   return (
-    <Screen>
+    <Screen main={false}>
       <Stack.Screen options={{ headerShown: false, animation: active === "home" ? undefined : "none" }} />
-      <View style={{ flex: 1 }}>{children}</View>
+      <View role="main" style={{ flex: 1 }}>{children}</View>
       {wide ? null : <BottomNavBar active={active} />}
     </Screen>
   );

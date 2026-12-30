@@ -4,6 +4,9 @@ import Svg, { Path } from "react-native-svg";
 import { canSetAsMark, layoutMark, normalizeMarkText } from "../../brand/layoutMark";
 import { colors } from "../../theme/colors";
 
+/** A name drawn as shapes. Browsers only read its label when it counts as a picture. */
+const spokenRole = (role: "header" | "text") => (role === "text" && Platform.OS === "web" ? "image" : role);
+
 interface TitleMarkProps {
   title: string;
   width: number;
@@ -46,7 +49,7 @@ export function TitleMark({
   return (
     <View
       accessible
-      accessibilityRole={role}
+      accessibilityRole={spokenRole(role)}
       accessibilityLabel={title}
       style={{ width, height: box, justifyContent: "flex-end" }}
     >
@@ -154,7 +157,7 @@ function TextTitle({
   }
 
   return (
-    <View accessible accessibilityRole={role} accessibilityLabel={title} style={box}>
+    <View accessible accessibilityRole={spokenRole(role)} accessibilityLabel={title} style={box}>
       {fitted.rows.map(({ line, size }, i) => (
         <Text
           key={i}

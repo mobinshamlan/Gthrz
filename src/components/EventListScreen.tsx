@@ -72,13 +72,15 @@ export function EventListScreen({
           gap: spacing.xl,
         }}
       >
-        <SearchBar
-          value={search}
-          onChange={onSearch}
-          placeholder="Search by name"
-          onSort={() => setChoosing(true)}
-          sorted={sort !== usualSort}
-        />
+        {events.length > 0 || filtered ? (
+          <SearchBar
+            value={search}
+            onChange={onSearch}
+            placeholder="Search by name"
+            onSort={() => setChoosing(true)}
+            sorted={sort !== usualSort}
+          />
+        ) : null}
         {loading && events.length === 0 ? (
           <LoadingRows />
         ) : events.length === 0 ? (

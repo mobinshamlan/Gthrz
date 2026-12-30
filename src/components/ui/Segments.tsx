@@ -2,6 +2,7 @@ import { Pressable, Text, View } from "react-native";
 import { colors } from "../../theme/colors";
 import { spacing } from "../../theme/spacing";
 import { typography } from "../../theme/typography";
+import { spoken } from "../../utils/spokenState";
 
 interface SegmentsProps<T extends string> {
   options: readonly { value: T; label: string }[];
@@ -24,8 +25,7 @@ export function Segments<T extends string>({ options, value, onChange, label }: 
           <Pressable
             key={option.value}
             onPress={() => onChange(option.value)}
-            accessibilityRole="tab"
-            accessibilityState={{ selected }}
+            {...spoken.tab(selected)}
             style={{
               minHeight: 44,
               minWidth: 44,

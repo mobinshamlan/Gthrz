@@ -20,7 +20,7 @@ export function FavoriteButton({ eventId, title, eventType, style }: FavoriteBut
   return (
     <IconButton
       icon={saved ? "heart" : "heart-outline"}
-      label={saved ? `Saved: ${title}` : `Save ${title}`}
+      label={`Save ${title}`}
       selected={saved}
       color={saved ? colors.primary : colors.text}
       onPhoto

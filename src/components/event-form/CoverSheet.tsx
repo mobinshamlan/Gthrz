@@ -14,6 +14,7 @@ import { AppButton } from "../AppButton";
 import { Measured } from "../ui/Measured";
 import { Segments } from "../ui/Segments";
 import type { EventFormValues } from "./useEventForm";
+import { spoken } from "../../utils/spokenState";
 
 interface CoverSheetProps {
   values: EventFormValues;
@@ -72,7 +73,7 @@ export function CoverSheet({ values, onPick }: CoverSheetProps) {
                     disabled={uploading}
                     accessibilityRole="button"
                     accessibilityLabel={`${types.find((t) => t.value === type)?.label} photo ${option.key.split("_")[1]}`}
-                    accessibilityState={{ selected }}
+                    {...spoken.pressed(selected)}
                     style={({ pressed }) => ({ width: size, height: size, borderRadius: radius.xs, overflow: "hidden", opacity: pressed ? 0.7 : 1 })}
                   >
                     <Image source={getCoverSource(option.key, type)} resizeMode="cover" style={{ width: size, height: size }} />

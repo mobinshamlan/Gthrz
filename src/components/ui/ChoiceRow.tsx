@@ -3,6 +3,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../../theme/colors";
 import { spacing } from "../../theme/spacing";
 import { typography } from "../../theme/typography";
+import { spoken } from "../../utils/spokenState";
 
 interface ChoiceRowProps {
   label: string;
@@ -17,8 +18,7 @@ export function ChoiceRow({ label, detail, selected, onPress, last }: ChoiceRowP
   return (
     <Pressable
       onPress={onPress}
-      accessibilityRole="radio"
-      accessibilityState={{ checked: selected }}
+      {...spoken.radio(selected)}
       style={({ pressed }) => ({
         minHeight: 54,
         flexDirection: "row",

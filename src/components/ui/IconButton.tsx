@@ -3,6 +3,7 @@ import { Ionicons } from "@expo/vector-icons";
 import type { IconName } from "../AppButton";
 import { colors } from "../../theme/colors";
 import { radius } from "../../theme/radius";
+import { spoken } from "../../utils/spokenState";
 
 interface IconButtonProps {
   icon: IconName;
@@ -23,7 +24,7 @@ export function IconButton({ icon, label, onPress, color = colors.text, size = 2
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={selected === undefined ? undefined : { selected }}
+      {...spoken.pressed(selected)}
       style={({ pressed }) => [
         {
           width: 44,
