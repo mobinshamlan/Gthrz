@@ -14,17 +14,19 @@ interface EmptyStateProps {
   text: string;
   action?: Action;
   second?: Action;
+  /** The screen already has a blue button for this. */
+  quiet?: boolean;
 }
 
 /** Nothing here yet: say so in the app's own voice, and offer the next step. */
-export function EmptyState({ title, text, action, second }: EmptyStateProps) {
+export function EmptyState({ title, text, action, second, quiet }: EmptyStateProps) {
   return (
     <View style={{ gap: spacing.xl, paddingVertical: spacing.xxl, width: "100%", maxWidth: 420 }}>
       <Measured>{(width) => <TitleMark title={title} width={width} minHeight={70} maxHeight={150} color={colors.textDim} />}</Measured>
       <Text style={{ fontSize: typography.sizes.md, lineHeight: 24, color: colors.textMuted }}>{text}</Text>
       {action || second ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.md }}>
-          {action ? <AppButton title={action.label} icon={action.icon} onPress={action.onPress} /> : null}
+          {action ? <AppButton title={action.label} icon={action.icon} onPress={action.onPress} variant={quiet ? "secondary" : "primary"} /> : null}
           {second ? <AppButton title={second.label} icon={second.icon} onPress={second.onPress} variant="secondary" /> : null}
         </View>
       ) : null}

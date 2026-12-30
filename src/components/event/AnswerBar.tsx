@@ -1,4 +1,5 @@
-import { Pressable, Text, View } from "react-native";
+import { useEffect, useRef } from "react";
+import { AccessibilityInfo, Animated, Pressable, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import type { EventDetails } from "../../hooks/useEventDetails";
 import { colors } from "../../theme/colors";
@@ -97,9 +98,23 @@ interface AnswerProps {
 
 function Answer({ icon, title, text, action, onAction, chosen }: AnswerProps) {
   const ink = chosen ? colors.onPrimary : colors.text;
+  const arrive = useRef(new Animated.Value(0)).current;
+  // The block settles into place when the answer changes, so it is clear that it was saved.
+  useEffect(() => {
+    let gone = false;
+    AccessibilityInfo.isReduceMotionEnabled().then((reduced) => {
+      if (gone) return;
+      arrive.setValue(reduced ? 1 : 0);
+      if (!reduced) Animated.spring(arrive, { toValue: 1, damping: 14, stiffness: 220, mass: 0.8, useNativeDriver: true }).start();
+    });
+    return () => {
+      gone = true;
+    };
+  }, [arrive, title]);
   return (
-    <View
+    <Animated.View
       style={{
+        transform: [{ scale: arrive.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }],
         minHeight: 54,
         flexDirection: "row",
         alignItems: "center",
@@ -123,6 +138,6 @@ function Answer({ icon, title, text, action, onAction, chosen }: AnswerProps) {
           {action}
         </Text>
       </Pressable>
-    </View>
+    </Animated.View>
   );
 }

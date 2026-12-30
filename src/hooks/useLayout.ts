@@ -13,9 +13,10 @@ export function useLayout() {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const wide = width >= WIDE;
+  /** Width beside the rail. */
   const room = wide ? width - RAIL_WIDTH : width;
   const gutter = wide ? 40 : spacing.gutter;
   /** Room for content on a main screen, inside the gutters. */
   const contentWidth = Math.floor(Math.min(room, MAX_CONTENT + gutter * 2) - gutter * 2);
-  return { width, height, insets, wide, gutter, contentWidth };
+  return { width, room, height, insets, wide, gutter, contentWidth };
 }

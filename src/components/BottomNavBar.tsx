@@ -1,6 +1,6 @@
 import { Pressable, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
+import { router, usePathname } from "expo-router";
 import { BlurView } from "expo-blur";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { RAIL_WIDTH } from "../hooks/useLayout";
@@ -119,8 +119,17 @@ function CreateBlock({ onPress }: { onPress: () => void }) {
   );
 }
 
-/** The same choices down the side of a wide screen. */
-export function SideRail({ active }: { active: MainTab }) {
+const PATHS: Record<MainTab, "/" | "/discover" | "/events" | "/profile"> = { home: "/", discover: "/discover", events: "/events", profile: "/profile" };
+
+/** The same choices down the side of a wide screen, there on every page except forms. */
+export function SideRail() {
+  const pathname = usePathname();
+  const active = ITEMS.find(({ tab }) => tab !== "home" && tab !== "create" && pathname.startsWith(`/${tab}`))?.tab ?? (pathname === "/" ? "home" : null);
+  const open = (tab: MainTab) => {
+    if (pathname === PATHS[tab]) return;
+    if (pathname === "/") router.push(PATHS[tab]);
+    else router.dismissTo(PATHS[tab]);
+  };
   return (
     <View
       style={{
@@ -132,7 +141,7 @@ export function SideRail({ active }: { active: MainTab }) {
         borderRightColor: colors.border,
       }}
     >
-      <Pressable onPress={() => openTab(active, "home")} accessibilityRole="link" accessibilityLabel="Gthrz, home">
+      <Pressable onPress={() => open("home")} accessibilityRole="link" accessibilityLabel="Gthrz, home">
         <LogoWord size={52} />
       </Pressable>
       <View accessibilityRole="tablist" style={{ gap: spacing.sm, alignItems: "center" }}>
@@ -141,14 +150,14 @@ export function SideRail({ active }: { active: MainTab }) {
           if (item.tab === "create") {
             return (
               <View key={item.tab} style={{ paddingVertical: spacing.sm }}>
-                <CreateBlock onPress={() => openTab(active, "create")} />
+                <CreateBlock onPress={() => router.push("/events/create")} />
               </View>
             );
           }
           return (
             <Pressable
               key={item.tab}
-              onPress={() => openTab(active, item.tab)}
+              onPress={() => open(item.tab as MainTab)}
               accessibilityRole="tab"
               accessibilityState={{ selected }}
               accessibilityLabel={item.label}

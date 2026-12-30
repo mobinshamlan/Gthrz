@@ -31,9 +31,10 @@ export function GuestsSheet({ event, visible, onClose }: { event: EventDetails; 
   const { rsvpsByStatus, isHostMode, eventData, plusOneCount } = event;
   const [busy, setBusy] = useState<string | null>(null);
   // Only the host sees whom they turned down.
-  const notGoing = isHostMode ? rsvpsByStatus.cant : rsvpsByStatus.cant.filter((guest) => !guest.declined_by_host);
+  const notGoing = rsvpsByStatus.cant.filter((guest) => !guest.declined_by_host);
+  const refused = isHostMode ? rsvpsByStatus.cant.filter((guest) => guest.declined_by_host) : [];
   const { going, pending, maybe } = rsvpsByStatus;
-  const empty = going.length + pending.length + maybe.length + notGoing.length === 0;
+  const empty = going.length + pending.length + maybe.length + notGoing.length + refused.length === 0;
 
   const run = async (phone: string, action: (phone: string) => Promise<boolean>) => {
     setBusy(phone);
@@ -75,8 +76,8 @@ export function GuestsSheet({ event, visible, onClose }: { event: EventDetails; 
           <GuestRow key={guest.user_phone} event={event} guest={guest} below={isHostMode}>
             {isHostMode ? (
               <View style={{ flexDirection: "row", gap: spacing.sm }}>
-                <AppButton title="Let in" size="sm" loading={busy === guest.user_phone} onPress={() => void run(guest.user_phone, event.approveGuest)} />
-                <AppButton title="Say no" size="sm" variant="secondary" disabled={busy === guest.user_phone} onPress={() => decline(guest)} />
+                <AppButton title="Let in" size="sm" style={{ paddingHorizontal: spacing.md }} loading={busy === guest.user_phone} onPress={() => void run(guest.user_phone, event.approveGuest)} />
+                <AppButton title="Say no" size="sm" style={{ paddingHorizontal: spacing.md }} variant="secondary" disabled={busy === guest.user_phone} onPress={() => decline(guest)} />
               </View>
             ) : null}
           </GuestRow>
@@ -103,9 +104,11 @@ export function GuestsSheet({ event, visible, onClose }: { event: EventDetails; 
       </Group>
 
       <Group title={`Can't go (${notGoing.length})`} guests={notGoing}>
-        {(guest) => (
-          <GuestRow key={guest.user_phone} event={event} guest={guest} note={isHostMode && guest.declined_by_host ? "You said no" : undefined} />
-        )}
+        {(guest) => <GuestRow key={guest.user_phone} event={event} guest={guest} />}
+      </Group>
+
+      <Group title={`You said no (${refused.length})`} guests={refused}>
+        {(guest) => <GuestRow key={guest.user_phone} event={event} guest={guest} />}
       </Group>
     </Sheet>
   );

@@ -69,6 +69,16 @@ export default function EventsScreen() {
     })
     .sort(sortUpcoming);
 
+  // A maybe or a no stays in reach until the day, in case plans change.
+  const otherInvites = validEvents
+    .filter(
+      (e) =>
+        new Date(e.dateTime).getTime() >= nowMs &&
+        !areSamePhone(e.hostPhone, userPhone) &&
+        (e.attendingStatus === "maybe" || e.attendingStatus === "cant"),
+    )
+    .sort(sortUpcoming);
+
   const past = validEvents
     .filter((e) => new Date(e.dateTime).getTime() < nowMs)
     .sort((a, b) => new Date(b.dateTime).getTime() - new Date(a.dateTime).getTime());
@@ -87,7 +97,7 @@ export default function EventsScreen() {
     onPress: () => router.push({ pathname: path, params: { segment } }),
   });
   const firstLoad = loading && events.length === 0;
-  const nothingComing = upcomingHosting.length === 0 && upcomingGoingOrPending.length === 0;
+  const nothingComing = upcomingHosting.length === 0 && upcomingGoingOrPending.length === 0 && otherInvites.length === 0;
 
   return (
     <TabScreen active="events">
@@ -118,6 +128,7 @@ export default function EventsScreen() {
           )
         ) : nothingComing ? (
           <EmptyState
+            quiet
             title="Nothing on"
             text="Start an event, or join one with the code its host sent you."
             action={{ label: "Create an event", icon: "add", onPress: () => router.push("/events/create") }}
@@ -135,6 +146,12 @@ export default function EventsScreen() {
               <View style={{ gap: spacing.md }}>
                 <HomeSectionHeader title="Going" action={upcomingGoingOrPending.length > SHOWN ? seeAll("/events/going") : undefined} />
                 {rows(upcomingGoingOrPending.slice(0, SHOWN))}
+              </View>
+            ) : null}
+            {otherInvites.length > 0 ? (
+              <View style={{ gap: spacing.md }}>
+                <HomeSectionHeader title="Other invites" />
+                {rows(otherInvites)}
               </View>
             ) : null}
             <AppButton

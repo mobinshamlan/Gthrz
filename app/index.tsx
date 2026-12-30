@@ -156,6 +156,7 @@ export default function Home() {
         ) : error ? null : (
           <View style={{ width: contentWidth, alignSelf: "center" }}>
             <EmptyState
+              quiet
               title="No plans yet"
               text="Start something, or open an invite with the code your host sent you."
               action={{ label: "Create an event", icon: "add", onPress: () => router.push("/events/create") }}

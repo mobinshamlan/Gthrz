@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { BRING_SUGGESTIONS } from "../../constants/eventFormOptions";
 import {
@@ -9,7 +9,6 @@ import {
   type EventDetails,
 } from "../../hooks/useEventDetails";
 import { colors } from "../../theme/colors";
-import { radius } from "../../theme/radius";
 import { spacing } from "../../theme/spacing";
 import { typography } from "../../theme/typography";
 import { Alert } from "../../utils/alert";
@@ -24,7 +23,7 @@ type Item = EventDetails["contributions"][number];
 
 /** Who brings what. Guests who are going take an item; the host adds items and gives them out. */
 export function BringList({ event }: { event: EventDetails }) {
-  const { contributions, isHostMode, isCancelled, bringToast } = event;
+  const { contributions, isHostMode, isCancelled } = event;
   const [openId, setOpenId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const canAdd = isHostMode && !isCancelled;
@@ -40,24 +39,6 @@ export function BringList({ event }: { event: EventDetails }) {
       {contributions.map((item) => (
         <ItemRow key={item.id} event={event} item={item} onOpen={() => setOpenId(item.id)} />
       ))}
-
-      {bringToast ? (
-        <View
-          accessibilityLiveRegion="polite"
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "space-between",
-            marginTop: spacing.md,
-            paddingLeft: spacing.lg,
-            borderRadius: radius.lg,
-            backgroundColor: colors.surfaceLight,
-          }}
-        >
-          <Text style={{ flex: 1, fontSize: typography.sizes.md, color: colors.text }}>You're bringing: {bringToast.itemTitle}</Text>
-          <AppButton title="Undo" variant="quiet" onPress={() => void event.undoBringToast()} />
-        </View>
-      ) : null}
 
       {canAdd ? (
         <View style={{ gap: spacing.md, paddingTop: contributions.length > 0 ? spacing.lg : 0 }}>
@@ -83,11 +64,11 @@ export function BringList({ event }: { event: EventDetails }) {
             />
           </View>
           {suggestions.length > 0 ? (
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+            <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
               {suggestions.map((title) => (
                 <AppButton key={title} title={title} icon="add" variant="secondary" size="sm" disabled={event.addingBringItem} onPress={() => void add(title)} style={{ paddingHorizontal: spacing.md }} />
               ))}
-            </View>
+            </ScrollView>
           ) : null}
         </View>
       ) : null}
@@ -142,6 +123,8 @@ function ItemRow({ event, item, onOpen }: { event: EventDetails; item: Item; onO
       </View>
       {canTake ? (
         <AppButton title="I'll bring it" size="sm" variant="secondary" onPress={() => void event.giveItem(item.id, event.userPhone)} style={{ paddingHorizontal: spacing.md }} />
+      ) : event.bringToast?.contribId === item.id ? (
+        <AppButton title="Undo" size="sm" variant="secondary" onPress={() => void event.undoBringToast()} style={{ paddingHorizontal: spacing.md }} />
       ) : canOpen ? (
         <IconButton icon="ellipsis-horizontal" label={`Change ${item.title}`} color={colors.textMuted} onPress={onOpen} />
       ) : null}

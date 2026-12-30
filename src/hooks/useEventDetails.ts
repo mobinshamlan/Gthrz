@@ -624,7 +624,7 @@ export function useEventDetails() {
 
   // Persist RSVP when status changes (guest mode only). Tapping same state again = undo with confirmation.
   // Source of truth: DB (rsvps table). We refetch and sync store so all UI stays correct.
-  const handleRsvpChange = async (status: RsvpStatus) => {
+  const handleRsvpChange = async (status: RsvpStatus, itemsConfirmed = false) => {
     if (!status || !params.id) return;
 
     // Block RSVP if user is not properly onboarded (missing phone)
@@ -669,6 +669,15 @@ export function useEventDetails() {
     const wasGoing = rsvpStatus === "going";
     const willBeGoing = status === "going";
 
+    const mine = contributions.filter((item) => item.assigned_user_phone === userPhone && item.status === "open");
+    if (wasGoing && !willBeGoing && mine.length > 0 && !itemsConfirmed) {
+      Alert.alert("Someone else will have to bring it", `You said you'd bring: ${mine.map((item) => item.title).join(", ")}.`, [
+        { text: "Stay going", style: "cancel" },
+        { text: "Change my answer", onPress: () => void handleRsvpChange(status, true) },
+      ]);
+      return;
+    }
+
     rsvpChangeGenerationRef.current += 1;
     try {
       await submitRsvp(params.id, userPhone, status, typeof params.inviteCode === "string" ? params.inviteCode : undefined);
@@ -686,9 +695,6 @@ export function useEventDetails() {
         await refetchContribs();
       }
 
-      if (status === "going" && savedStatus === "pending") {
-        Alert.alert("Request sent", "You're on the list once the host says yes.");
-      }
       if ((status === "going" || status === "maybe") && eventData.eventType) {
         recordRsvp(eventData.eventType as EventType, status as "going" | "maybe", userPhone);
       }
@@ -842,7 +848,7 @@ export function useEventDetails() {
     userDeclinedByHost,
     showRsvpOptions,
     setShowRsvpOptions,
-    answer: handleRsvpChange,
+    answer: (status: RsvpStatus) => handleRsvpChange(status),
     userPlusOne,
     saveMyExtra,
     // guests

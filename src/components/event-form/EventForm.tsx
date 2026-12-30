@@ -10,6 +10,7 @@ import { getEventCapacityFormErrorMessage } from "../../utils/capacityInput";
 import { getEntryFeePreviewLine } from "../../utils/entryFeePreview";
 import { getEventTypeLabel } from "../../utils/eventTypeBadge";
 import { formatEventDate } from "../../utils/formatEventDate";
+import { formatHours as hours } from "../../utils/formatHours";
 import { goBack } from "../../utils/goBack";
 import { AppButton } from "../AppButton";
 import { AppInput } from "../AppInput";
@@ -61,7 +62,6 @@ interface EventFormProps {
   children?: ReactNode;
 }
 
-const hours = (n: number) => (n === 1 ? "1 hour" : `${n} hours`);
 const ERROR_ORDER: (keyof EventFormErrors)[] = ["title", "date", "price", "capacity"];
 
 /** Who gets the address and when, in one plain sentence. */
@@ -268,9 +268,7 @@ export function EventForm({
       }
     >
       <View ref={content} style={{ gap: spacing.xl }}>
-        {wide ? null : <EventPreview values={values} onChangePhoto={open("cover")} localPhoto={localPhoto} ratio={0.62} />}
-        {planner ? <SmartPlannerRow planner={planner} onPress={open("planner")} /> : null}
-
+        {wide ? null : <EventPreview values={values} onChangePhoto={open("cover")} localPhoto={localPhoto} ratio={height < 800 ? 0.36 : 0.5} />}
         <View ref={fields.title} style={{ gap: spacing.sm }}>
           <AppInput
             label="Name"
@@ -329,6 +327,8 @@ export function EventForm({
             <PlannerSuggestion planner={planner} name="visibility" />
           </View>
         </View>
+
+        {planner ? <SmartPlannerRow planner={planner} onPress={open("planner")} /> : null}
 
         <View>
           <Text accessibilityRole="header" style={{ fontSize: typography.sizes.xl, fontWeight: typography.weights.bold, color: colors.text, paddingTop: spacing.md }}>

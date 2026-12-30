@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { AppButton } from "../../../src/components/AppButton";
 import { ColumnScreen } from "../../../src/components/ColumnScreen";
 import { EventForm } from "../../../src/components/event-form/EventForm";
@@ -202,15 +202,9 @@ function LoadedForm({ id, initial }: { id: string; initial: EventFormValues }) {
       for (const item of values.bring) if (isNewBringItem(item)) await addContribution(id, item.title);
       if (acceptsWaiting) await finalizeManualToAutoApproval(id, capacityLimit);
 
-      Alert.alert("Changes saved", "Your guests see the new details.", [
-        {
-          text: "OK",
-          onPress: () => {
-            goBack();
-            void fetchEvents();
-          },
-        },
-      ]);
+      // The event page loads again when it comes back, and shows the new details.
+      goBack();
+      void fetchEvents();
     } catch (err) {
       setError(describeFailure("Your changes were not saved.", err));
     } finally {
@@ -224,16 +218,8 @@ function LoadedForm({ id, initial }: { id: string; initial: EventFormValues }) {
     try {
       await deleteEvent(id);
       await fetchEvents();
-      Alert.alert("Event deleted", "It is gone for you and your guests.", [
-        {
-          text: "OK",
-          onPress: () => {
-            // Past the event's own page, which no longer exists.
-            goBack();
-            goBack();
-          },
-        },
-      ]);
+      // Past the event's own page, which no longer exists.
+      router.dismissTo("/events");
     } catch (err) {
       setError(describeFailure("Your event was not deleted.", err));
       setDeleting(false);

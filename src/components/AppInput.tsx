@@ -35,7 +35,8 @@ export function AppInput({ label, error, hint, multiline = false, style, onFocus
           {
             backgroundColor: colors.surface,
             borderRadius: radius.lg,
-            paddingVertical: spacing.md,
+            // One line is centred by its height; padding would cut the tails of Arabic letters.
+            paddingVertical: multiline ? spacing.md : 0,
             paddingHorizontal: spacing.lg,
             fontSize: typography.sizes.md,
             color: colors.text,

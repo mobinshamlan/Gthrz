@@ -7,6 +7,8 @@ import { onboardingStore } from "../src/state/onboardingStore";
 import { syncCurrentProfileFromServer } from "../src/lib/auth";
 import { savePushTokenForUser } from "../src/lib/notifications";
 import { supabase } from "../src/lib/supabase";
+import { SideRail } from "../src/components/BottomNavBar";
+import { useLayout } from "../src/hooks/useLayout";
 import { LogoWord } from "../src/components/LogoWord";
 import { TestBar } from "../src/components/TestBar";
 import { DialogHost } from "../src/components/ui/DialogHost";
@@ -18,6 +20,7 @@ function OnboardingGate({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [isOnboarded, setIsOnboarded] = useState(false);
   const segments = useSegments();
+  const { wide } = useLayout();
   const { code } = useGlobalSearchParams<{ code?: string }>();
   const navigationState = useRootNavigationState();
   const pushTokenRegistrationAttempted = useRef(false);
@@ -86,7 +89,15 @@ function OnboardingGate({ children }: { children: React.ReactNode }) {
     return <Redirect href="/" />;
   }
 
-  return <>{children}</>;
+  // Forms have no rail: one click there would lose what was typed.
+  const parts = segments as string[];
+  const inForm = parts[0] === "events" && (parts[1] === "create" || parts[1] === "edit");
+  return (
+    <View style={{ flex: 1, flexDirection: "row" }}>
+      {wide && !inOnboarding && !inForm ? <SideRail /> : null}
+      <View style={{ flex: 1 }}>{children}</View>
+    </View>
+  );
 }
 
 /** Screens draw their own top bar, so the stack only decides how they come and go. */

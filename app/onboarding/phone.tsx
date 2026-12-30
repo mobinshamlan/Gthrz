@@ -36,6 +36,7 @@ export default function PhoneLoginScreen() {
   const [showCountryPicker, setShowCountryPicker] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string>();
+  const [left, setLeft] = useState(false);
 
   // Validate: at least 10 digits for US/Canada, else at least 8
   const typed = phoneNumber.replace(/\D/g, "");
@@ -127,6 +128,8 @@ export default function PhoneLoginScreen() {
               keyboardType="phone-pad"
               autoComplete="tel-national"
               textContentType="telephoneNumber"
+              onFocus={() => setLeft(false)}
+              onBlur={() => setLeft(true)}
               onSubmitEditing={handleSendCode}
               style={{ height: 60, fontSize: typography.sizes.xl, fontWeight: "600" }}
             />
@@ -135,6 +138,10 @@ export default function PhoneLoginScreen() {
         {error ? (
           <Text accessibilityRole="alert" style={{ fontSize: typography.sizes.sm, lineHeight: 20, color: colors.error }}>
             {error}
+          </Text>
+        ) : left && digitsOnly.length > 0 && !isValid ? (
+          <Text style={{ fontSize: typography.sizes.sm, lineHeight: 20, color: colors.textMuted }}>
+            This number is too short. Check that all the digits are there.
           </Text>
         ) : null}
       </View>

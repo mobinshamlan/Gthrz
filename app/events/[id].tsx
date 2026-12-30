@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Linking, Pressable, ScrollView, Switch, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import { Stack } from "expo-router";
+import { router, Stack } from "expo-router";
 import * as Clipboard from "expo-clipboard";
 import { AppButton, type IconName } from "../../src/components/AppButton";
 import { AnswerBar } from "../../src/components/event/AnswerBar";
@@ -15,7 +15,7 @@ import { Screen } from "../../src/components/Screen";
 import { StackScreenTopBar } from "../../src/components/StackScreenTopBar";
 import { Avatar } from "../../src/components/ui/Avatar";
 import { Cover } from "../../src/components/ui/Cover";
-import { ErrorState } from "../../src/components/ui/EmptyState";
+import { EmptyState } from "../../src/components/ui/EmptyState";
 import { IconButton } from "../../src/components/ui/IconButton";
 import { TitleMark } from "../../src/components/ui/TitleMark";
 import { useEventDetails, type EventDetails } from "../../src/hooks/useEventDetails";
@@ -26,6 +26,7 @@ import { spacing } from "../../src/theme/spacing";
 import { typography } from "../../src/theme/typography";
 import { Alert } from "../../src/utils/alert";
 import { getEventTypeLabel } from "../../src/utils/eventTypeBadge";
+import { formatHours } from "../../src/utils/formatHours";
 import { formatEventDate } from "../../src/utils/formatEventDate";
 import { formatLineupTimeRange } from "../../src/utils/lineupTime";
 
@@ -34,12 +35,11 @@ const MAX_WIDTH = 1080;
 export default function EventDetailScreen() {
   const event = useEventDetails();
   const { eventData, isHostMode, isCancelled, isPastEvent, loadState } = event;
-  const { width, height, insets, gutter } = useLayout();
+  const { room: width, height, insets, gutter } = useLayout();
   const [guestsOpen, setGuestsOpen] = useState(false);
   const [manageOpen, setManageOpen] = useState(false);
   const [pastPhoto, setPastPhoto] = useState(false);
 
-  // The side rail is not on this screen, so two columns fit a little earlier.
   const wide = width >= 820;
   const content = Math.min(width - gutter * 2, MAX_WIDTH);
   const photoWidth = wide ? Math.floor(content * 0.46) : width;
@@ -47,8 +47,11 @@ export default function EventDetailScreen() {
   const columnWidth = wide ? content - photoWidth - spacing.section : content;
   const over = isCancelled || isPastEvent;
 
+  const [copied, setCopied] = useState(false);
   const share = async () => {
-    if (await event.shareInvite()) Alert.alert("Invite copied", "Paste it in a message to your guests.");
+    if (!(await event.shareInvite())) return;
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2500);
   };
 
   const topBar = (
@@ -59,7 +62,7 @@ export default function EventDetailScreen() {
         loadState === "ready" ? (
           <View style={{ flexDirection: "row", gap: spacing.sm }}>
             {isCancelled ? null : (
-              <IconButton icon="share-outline" label="Share this event" onPress={() => void share()} onPhoto={!wide && !pastPhoto} />
+              <IconButton icon={copied ? "checkmark" : "share-outline"} label={copied ? "Invite copied" : "Share this event"} onPress={() => void share()} onPhoto={!wide && !pastPhoto} />
             )}
             {isHostMode ? null : <FavoriteButton eventId={event.id} title={eventData.title} eventType={eventData.eventType} />}
           </View>
@@ -75,9 +78,11 @@ export default function EventDetailScreen() {
         <StackScreenTopBar />
         <View style={{ width: content, alignSelf: "center", paddingTop: spacing.xxl }}>
           {loadState === "error" ? (
-            <ErrorState
-              text="This event did not load. It may be private, or the connection dropped. If you have an invite code, open it from Home."
-              onRetry={event.reload}
+            <EmptyState
+              title="Not here"
+              text="This event did not open. It may be private, or the connection dropped. If your host sent a code, use it from Home."
+              action={{ label: "Try again", icon: "refresh", onPress: event.reload }}
+              second={{ label: "Go to Home", onPress: () => router.replace("/") }}
             />
           ) : (
             <LoadingEvent photoHeight={photoHeight - 40} />
@@ -89,7 +94,7 @@ export default function EventDetailScreen() {
 
   const actions = isCancelled ? null : isHostMode ? (
     <View style={{ flexDirection: "row", gap: spacing.sm }}>
-      {isPastEvent ? null : <AppButton title="Invite people" icon="share-outline" size="lg" onPress={() => void share()} style={{ flex: 1.4 }} />}
+      {isPastEvent ? null : <AppButton title={copied ? "Invite copied" : "Invite people"} icon={copied ? "checkmark" : "share-outline"} size="lg" onPress={() => void share()} style={{ flex: 1.4 }} />}
       <AppButton title="Manage" variant="secondary" size="lg" onPress={() => setManageOpen(true)} style={{ flex: 1 }} />
     </View>
   ) : isPastEvent ? null : (
@@ -247,11 +252,6 @@ function IconLine({ icon, color = colors.textMuted, children }: { icon: IconName
   );
 }
 
-function hoursBefore(hours: number): string {
-  if (hours % 24 === 0) return hours === 24 ? "1 day before" : `${hours / 24} days before`;
-  return hours === 1 ? "1 hour before" : `${hours} hours before`;
-}
-
 /** The place, or when and to whom it will be shown. */
 function Place({ event }: { event: EventDetails }) {
   const { eventData, isHostMode, hasLocation, showLocationText, isLocationRevealed, canGuestSeeExactLocation } = event;
@@ -264,7 +264,7 @@ function Place({ event }: { event: EventDetails }) {
   }
 
   const hours = eventData.revealHoursBefore ?? 0;
-  const when = hours > 0 ? hoursBefore(hours) : "closer to the time";
+  const when = hours > 0 ? `${formatHours(hours)} before` : "closer to the time";
   if (!showLocationText) {
     const text = !canGuestSeeExactLocation
       ? isLocationRevealed
@@ -291,8 +291,7 @@ function Place({ event }: { event: EventDetails }) {
         onPress={() => void openMap()}
         accessibilityRole="link"
         accessibilityLabel={`${eventData.location}. Open in maps`}
-        style={({ pressed }) => ({ minHeight: 28, opacity: pressed ? 0.7 : 1 })}
-        hitSlop={8}
+        style={({ pressed }) => ({ minHeight: 44, justifyContent: "center", opacity: pressed ? 0.7 : 1 })}
       >
         <IconLine icon="location-outline">
           <Text style={{ fontSize: typography.sizes.md, lineHeight: 24, color: colors.text }}>
@@ -339,9 +338,9 @@ function Guests({ event, onOpen }: { event: EventDetails; onOpen: () => void }) 
     .join(", ");
   const count = attendanceCount === 0 ? "Nobody yet" : `${attendanceCount} going`;
 
-  // The server keeps a private guest list from people who are not in, so zero would be a lie.
+  // The server keeps the guest list from people who are not in, so zero would be a lie.
   const inside = isHostMode || rsvpStatus === "going" || rsvpStatus === "maybe";
-  if (event.eventData.visibility === "private" && attendanceCount === 0 && !inside) {
+  if (attendanceCount === 0 && !inside) {
     return (
       <IconLine icon="people-outline">
         <Text style={{ fontSize: typography.sizes.md, lineHeight: 24, color: colors.textMuted }}>You'll see the guests once you're in</Text>

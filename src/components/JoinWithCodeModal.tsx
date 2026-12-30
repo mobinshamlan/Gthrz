@@ -65,7 +65,7 @@ export function JoinWithCodeModal({ visible, onClose, onJoined }: JoinWithCodeMo
       visible={visible}
       onClose={onClose}
       title="Join with a code"
-      text="The host has a six-letter code for the event."
+      text="The host has a code with six letters and numbers."
       footer={
         <AppButton
           title={joiningWithCode ? "Looking it up" : "Find the event"}

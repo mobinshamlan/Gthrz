@@ -4,6 +4,7 @@ import { radius } from "../../theme/radius";
 import { spacing } from "../../theme/spacing";
 import { typography } from "../../theme/typography";
 import { formatEventDate } from "../../utils/formatEventDate";
+import { formatHours } from "../../utils/formatHours";
 import { AppButton } from "../AppButton";
 import { Cover } from "../ui/Cover";
 import { Measured } from "../ui/Measured";
@@ -23,7 +24,7 @@ interface EventPreviewProps {
 function describePlace({ location, locationVisibility, revealHoursBefore, locationExactAudience }: EventFormValues): string {
   const name = location.name.trim();
   if (!name || location.lat != null) return name;
-  if (locationVisibility === "reveal") return revealHoursBefore ? `Address shown ${revealHoursBefore}h before` : "Address hidden";
+  if (locationVisibility === "reveal") return revealHoursBefore ? `Address shown ${formatHours(revealHoursBefore)} before` : "Address hidden";
   return locationExactAudience === "going_only" ? "Address for guests who are going" : name;
 }
 
@@ -59,8 +60,8 @@ export function EventPreview({ values, onChangePhoto, localPhoto, ratio }: Event
             <TitleMark
               title={title.trim() || "Your event"}
               width={width}
-              minHeight={56}
-              maxHeight={120}
+              minHeight={48}
+              maxHeight={ratio < 0.6 ? 84 : 120}
               color={title.trim() ? colors.text : colors.surfaceLighter}
             />
             <View style={{ gap: 2 }}>
