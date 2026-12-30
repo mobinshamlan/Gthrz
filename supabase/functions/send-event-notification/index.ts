@@ -87,7 +87,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
     global: { headers: { Authorization: `Bearer ${jwt}` } },
   });
   const { data: userData, error: userErr } = await authClient.auth.getUser(jwt);
-  const callerPhone = userData?.user?.phone ?? "";
+  // Auth returns digits alone; the tables store a leading plus.
+  const callerDigits = (userData?.user?.phone ?? "").replace(/\D/g, "");
+  const callerPhone = callerDigits ? `+${callerDigits}` : "";
   if (userErr || !callerPhone) return json({ error: "unauthorized" }, 401);
 
   // --- Parse and validate the request. ---
