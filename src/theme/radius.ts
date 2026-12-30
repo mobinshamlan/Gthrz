@@ -6,5 +6,7 @@ export const radius = {
   lg: 8,
   xl: 10,
   xxl: 14,
+  /** The panel that slides over an event's photo */
+  panel: 24,
   full: 9999,
 };
