@@ -1,11 +1,10 @@
 import { View, Text } from "react-native";
 import { router } from "expo-router";
-import { LinearGradient } from "expo-linear-gradient";
 import { Screen } from "../../src/components/Screen";
 import { AppButton } from "../../src/components/AppButton";
+import { LogoWord } from "../../src/components/LogoWord";
 import { colors } from "../../src/theme/colors";
 import { spacing } from "../../src/theme/spacing";
-import { radius } from "../../src/theme/radius";
 import { typography } from "../../src/theme/typography";
 
 export default function WelcomeScreen() {
@@ -20,51 +19,10 @@ export default function WelcomeScreen() {
       >
         {/* Logo and branding */}
         <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-          {/* Logo with gradient border */}
-          <LinearGradient
-            colors={[...colors.primaryGradient]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={{
-              width: 100,
-              height: 100,
-              borderRadius: radius.xl,
-              padding: 3,
-              marginBottom: spacing.xxl,
-            }}
-          >
-            <View
-              style={{
-                flex: 1,
-                backgroundColor: colors.surface,
-                borderRadius: radius.xl - 2,
-                justifyContent: "center",
-                alignItems: "center",
-              }}
-            >
-              <Text
-                style={{
-                  fontSize: typography.sizes.display,
-                  fontWeight: typography.weights.bold,
-                  color: colors.text,
-                }}
-              >
-                G
-              </Text>
-            </View>
-          </LinearGradient>
-
-          {/* Brand name */}
-          <Text
-            style={{
-              fontSize: typography.sizes.display,
-              fontWeight: typography.weights.bold,
-              color: colors.text,
-              marginBottom: spacing.md,
-            }}
-          >
-            Gthrz
-          </Text>
+          {/* The name is the logo */}
+          <View style={{ marginBottom: spacing.xxl }}>
+            <LogoWord size={168} />
+          </View>
 
           {/* Tagline */}
           <Text
