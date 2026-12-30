@@ -1,14 +1,15 @@
 import { useState, type ReactNode } from "react";
-import { Linking, Pressable, ScrollView, Switch, Text, View } from "react-native";
+import { Linking, Pressable, ScrollView, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import { router, Stack } from "expo-router";
+import { router, Stack, useLocalSearchParams } from "expo-router";
 import * as Clipboard from "expo-clipboard";
 import { AppButton, type IconName } from "../../src/components/AppButton";
 import { AnswerBar } from "../../src/components/event/AnswerBar";
 import { BringList } from "../../src/components/event/BringList";
 import { GuestsSheet, guestFor } from "../../src/components/event/GuestsSheet";
 import { ManageSheet } from "../../src/components/event/ManageSheet";
+import { SwitchRow } from "../../src/components/event-form/OptionRow";
 import { FavoriteButton } from "../../src/components/FavoriteButton";
 import { HomeSectionHeader } from "../../src/components/HomeSectionHeader";
 import { Screen } from "../../src/components/Screen";
@@ -26,7 +27,6 @@ import { spacing } from "../../src/theme/spacing";
 import { typography } from "../../src/theme/typography";
 import { Alert } from "../../src/utils/alert";
 import { getEventTypeLabel } from "../../src/utils/eventTypeBadge";
-import { formatHours } from "../../src/utils/formatHours";
 import { formatEventDate } from "../../src/utils/formatEventDate";
 import { formatLineupTimeRange } from "../../src/utils/lineupTime";
 
@@ -47,9 +47,12 @@ export default function EventDetailScreen() {
   const columnWidth = wide ? content - photoWidth - spacing.section : content;
   const over = isCancelled || isPastEvent;
 
+  const { created } = useLocalSearchParams<{ created?: string }>();
   const [copied, setCopied] = useState(false);
   const share = async () => {
-    if (!(await event.shareInvite())) return;
+    const wasCopied = await event.shareInvite();
+    if (created) router.setParams({ created: undefined });
+    if (!wasCopied) return;
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
   };
@@ -92,11 +95,23 @@ export default function EventDetailScreen() {
     );
   }
 
-  const actions = isCancelled ? null : isHostMode ? (
+  const hostActions = (
     <View style={{ flexDirection: "row", gap: spacing.sm }}>
       {isPastEvent ? null : <AppButton title={copied ? "Invite copied" : "Invite people"} icon={copied ? "checkmark" : "share-outline"} size="lg" onPress={() => void share()} style={{ flex: 1.4 }} />}
       <AppButton title="Manage" variant="secondary" size="lg" onPress={() => setManageOpen(true)} style={{ flex: 1 }} />
     </View>
+  );
+  const actions = isCancelled ? null : isHostMode ? (
+    created && !isPastEvent ? (
+      <View style={{ gap: spacing.md }}>
+        <Text accessibilityLiveRegion="polite" style={{ fontSize: typography.sizes.lg, fontWeight: typography.weights.bold, color: colors.text }}>
+          It's on. Now invite people.
+        </Text>
+        {hostActions}
+      </View>
+    ) : (
+      hostActions
+    )
   ) : isPastEvent ? null : (
     <AnswerBar event={event} />
   );
@@ -263,9 +278,9 @@ function Place({ event }: { event: EventDetails }) {
     );
   }
 
-  const hours = eventData.revealHoursBefore ?? 0;
-  const when = hours > 0 ? `${formatHours(hours)} before` : "closer to the time";
+  const when = event.revealTime ?? "closer to the time";
   if (!showLocationText) {
+    if (event.isCancelled) return null;
     const text = !canGuestSeeExactLocation
       ? isLocationRevealed
         ? "The place is shown once you're going"
@@ -303,7 +318,7 @@ function Place({ event }: { event: EventDetails }) {
       </Pressable>
       {isHostMode && !isLocationRevealed && !event.isCancelled ? (
         <Text style={{ paddingLeft: 28, fontSize: typography.sizes.sm, lineHeight: 20, color: colors.textMuted }}>
-          {audience} see this {when}
+          {audience} see this {event.revealTime ? `from ${event.revealTime}` : when}
         </Text>
       ) : null}
     </View>
@@ -326,24 +341,29 @@ function HostLine({ event }: { event: EventDetails }) {
 
 /** Faces first, then the numbers. The host also sees who is waiting for an answer. */
 function Guests({ event, onOpen }: { event: EventDetails; onOpen: () => void }) {
-  const { rsvpsByStatus, attendanceCount, capacity, isHostMode, rsvpStatus } = event;
+  const { rsvpsByStatus, attendanceCount, capacity, isHostMode, rsvpStatus, isCancelled, isPastEvent } = event;
+  const over = isCancelled || isPastEvent;
   const shown = rsvpsByStatus.going.slice(0, 4);
-  const waiting = isHostMode ? rsvpsByStatus.pending.length : 0;
-  const left = capacity === null ? null : Math.max(0, capacity - attendanceCount);
+  const waiting = isHostMode && !over ? rsvpsByStatus.pending.length : 0;
+  const left = capacity === null || over ? null : Math.max(0, capacity - attendanceCount);
   const detail = [
     left === null ? null : left === 0 ? "Full" : `${left} ${left === 1 ? "place" : "places"} left`,
     rsvpsByStatus.maybe.length > 0 ? `${rsvpsByStatus.maybe.length} maybe` : null,
   ]
     .filter(Boolean)
     .join(", ");
-  const count = attendanceCount === 0 ? "Nobody yet" : `${attendanceCount} going`;
+  const count = attendanceCount === 0 ? (over ? "Nobody" : "Nobody yet") : `${attendanceCount} ${isPastEvent && !isCancelled ? "went" : "going"}`;
 
-  // The server keeps the guest list from people who are not in, so zero would be a lie.
-  const inside = isHostMode || rsvpStatus === "going" || rsvpStatus === "maybe";
-  if (attendanceCount === 0 && !inside) {
+  // The server keeps the guest list from some viewers, so any number shown to them would be wrong.
+  if (!event.seesGuests) {
+    if (over) return null;
     return (
       <IconLine icon="people-outline">
-        <Text style={{ fontSize: typography.sizes.md, lineHeight: 24, color: colors.textMuted }}>You'll see the guests once you're in</Text>
+        <Text style={{ fontSize: typography.sizes.md, lineHeight: 24, color: colors.textMuted }}>
+          {rsvpStatus === "going" || event.eventData.hideGuestNames || event.eventData.hideGuestAvatars
+            ? "The host keeps the guest list private"
+            : "You'll see the guests once you're going"}
+        </Text>
       </IconLine>
     );
   }
@@ -445,20 +465,12 @@ function Facts({ event }: { event: EventDetails }) {
         </Row>
       ))}
       {canBringExtra ? (
-        <Row last>
-          <View style={{ flex: 1 }}>
-            <Text style={{ fontSize: typography.sizes.md, fontWeight: typography.weights.semibold, color: colors.text }}>I'm bringing one more person</Text>
-            <Text style={{ fontSize: typography.sizes.sm, color: colors.textMuted }}>They count as one of the places.</Text>
-          </View>
-          <Switch
-            value={event.userPlusOne}
-            onValueChange={(on) => void event.saveMyExtra(on)}
-            accessibilityLabel="I'm bringing one more person"
-            trackColor={{ true: colors.primary, false: colors.surfaceLighter }}
-            thumbColor={colors.text}
-            {...{ activeThumbColor: colors.text }}
-          />
-        </Row>
+        <SwitchRow
+          label="I'm bringing one more person"
+          detail="They count as one of the places."
+          on={event.userPlusOne}
+          onChange={(on) => void event.saveMyExtra(on)}
+        />
       ) : null}
     </Section>
   );

@@ -162,7 +162,7 @@ export default function ProfileScreen() {
         </View>
 
         <View style={{ maxWidth: 560 }}>
-          <SettingRow icon="sparkles-outline" label="Start suggestions fresh" onPress={handleResetRecommendations} />
+          <SettingRow icon="sparkles-outline" label="Reset event suggestions" onPress={handleResetRecommendations} />
           <SettingRow icon="information-circle-outline" label="About Gthrz" onPress={() => router.push("/profile/about")} opens />
           <SettingRow
             icon="log-out-outline"

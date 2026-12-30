@@ -84,18 +84,20 @@ function useItemState(event: EventDetails, item: Item) {
   const done = item.status === "done";
   return {
     mine,
+    taken: who !== null,
     done,
     text: done ? (who ? `Done, ${who === "You" ? "by you" : `by ${who}`}` : "Done") : who === "You" ? "You're bringing this" : who ? `${who} is bringing this` : "Nobody yet",
     canTake:
       event.bringGuestCanInteract &&
+      !event.isCancelled &&
       !done &&
-      !bringItemBlocksGuestClaim(item, event.userPhone, event.rsvpsByStatus.going, event.goingProfiles),
+      !bringItemBlocksGuestClaim(item, event.userPhone, event.rsvpsByStatus.going, event.goingProfiles, event.seesGuests),
   };
 }
 
 function ItemRow({ event, item, onOpen }: { event: EventDetails; item: Item; onOpen: () => void }) {
-  const { mine, done, text, canTake } = useItemState(event, item);
-  const canOpen = event.isHostMode || (event.bringGuestCanInteract && mine);
+  const { mine, taken, done, text, canTake } = useItemState(event, item);
+  const canOpen = !event.isCancelled && (event.isHostMode || (event.bringGuestCanInteract && mine));
   return (
     <View
       style={{
@@ -109,7 +111,7 @@ function ItemRow({ event, item, onOpen }: { event: EventDetails; item: Item; onO
       }}
     >
       <Ionicons
-        name={done ? "checkmark-circle" : mine ? "checkmark-circle" : "ellipse-outline"}
+        name={done || mine ? "checkmark-circle" : taken ? "person-circle-outline" : "ellipse-outline"}
         size={22}
         color={mine && !done ? colors.primary : colors.textDim}
       />

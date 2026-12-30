@@ -37,21 +37,21 @@ function Piece({ children, last }: { children: ReactNode; last?: boolean }) {
 const STEPS: { title: string; text: string; piece: ReactNode }[] = [
   {
     title: "Hide the address",
-    text: "Guests see the area. The exact place appears when you say so.",
+    text: "Guests see when it opens. The place appears when you say so.",
     piece: (
       <>
         <Piece>
-          <Ionicons name="location-outline" size={22} color={colors.text} />
+          <Ionicons name="lock-closed" size={20} color={colors.primary} />
           <View style={{ flex: 1 }}>
-            <Text style={line}>Al Malqa, Riyadh</Text>
+            <Text style={line}>The place is shown Saturday, 8 AM</Text>
             <Text style={small}>What guests see today</Text>
           </View>
         </Piece>
         <Piece last>
-          <Ionicons name="lock-closed" size={20} color={colors.primary} />
+          <Ionicons name="location-outline" size={22} color={colors.text} />
           <View style={{ flex: 1 }}>
-            <Text style={line}>Exact address</Text>
-            <Text style={small}>Opens 12 hours before</Text>
+            <Text style={line}>Villa 12, Olive Street</Text>
+            <Text style={small}>What guests see on Saturday</Text>
           </View>
         </Piece>
       </>

@@ -20,7 +20,7 @@ export default function CreateEventScreen() {
       const eventId = await createEvent(toEventInput(form.values, date));
       if (eventId) await Promise.all(form.values.bring.map((item) => addContribution(eventId, item.title)));
       // Straight to the event, where the next step is inviting people.
-      if (eventId) router.replace(`/events/${eventId}`);
+      if (eventId) router.replace(`/events/${eventId}?created=1`);
       else router.replace("/events");
     } catch (err) {
       setError(describeFailure("Your event was not created.", err));

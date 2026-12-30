@@ -193,7 +193,9 @@ function LineupEntryForm({ initial, onSave, onCancel, onRemove }: LineupEntryFor
         {timeField("endTime", "Ends")}
       </View>
       {picking && Platform.OS !== "web" ? picker(picking) : null}
-      {nextDay(entry) ? <Text style={{ fontSize: typography.sizes.sm, color: colors.textMuted }}>Ends the next day.</Text> : null}
+      <Text style={{ fontSize: typography.sizes.sm, color: colors.textMuted }}>
+        {entry.startTime && entry.endTime ? (nextDay(entry) ? "Ends the next day." : null) : "Guests see both times, so choose a start and an end."}
+      </Text>
       <AppInput label="Note (optional)" value={entry.note ?? ""} onChangeText={(note) => change({ note })} placeholder="Live set" />
       <FieldError>{error}</FieldError>
       <View style={{ gap: spacing.sm }}>

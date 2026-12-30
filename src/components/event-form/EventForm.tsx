@@ -303,7 +303,29 @@ export function EventForm({
             onClear={() => set({ location: { name: "" } })}
           />
           {values.location.name.trim() ? (
-            <Text style={{ fontSize: typography.sizes.sm, lineHeight: 20, color: colors.textMuted }}>{describeAddressRule(values)}</Text>
+            <>
+              <Text style={{ fontSize: typography.sizes.sm, lineHeight: 20, color: colors.textMuted }}>{describeAddressRule(values)}</Text>
+              <View>
+              <OptionRow
+                label="Show address"
+                value={
+                  values.locationVisibility === "now"
+                    ? "Right away"
+                    : values.revealHoursBefore
+                      ? `${hours(values.revealHoursBefore)} before`
+                      : "No time chosen"
+                }
+                filled={values.locationVisibility === "reveal"}
+                onPress={open("reveal")}
+              />
+              <OptionRow
+                label="Show address to"
+                value={values.locationExactAudience === "going_only" ? "Guests who are going" : "Everyone"}
+                filled={values.locationExactAudience === "all_viewers"}
+                onPress={open("addressFor")}
+              />
+              </View>
+            </>
           ) : null}
         </View>
 
@@ -392,26 +414,6 @@ export function EventForm({
             detail={values.hideGuestAvatars ? "Guests do not see each other's photos." : "Guests see each other's photos."}
             on={!values.hideGuestAvatars}
             onChange={(on) => set({ hideGuestAvatars: !on })}
-          />
-
-          <OptionsGroup title="Address" />
-          <OptionRow
-            label="Show address"
-            value={
-              values.locationVisibility === "now"
-                ? "Right away"
-                : values.revealHoursBefore
-                  ? `${hours(values.revealHoursBefore)} before`
-                  : "No time chosen"
-            }
-            filled={values.locationVisibility === "reveal"}
-            onPress={open("reveal")}
-          />
-          <OptionRow
-            label="Show address to"
-            value={values.locationExactAudience === "going_only" ? "Guests who are going" : "Everyone"}
-            filled={values.locationExactAudience === "all_viewers"}
-            onPress={open("addressFor")}
           />
         </View>
 

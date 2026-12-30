@@ -28,6 +28,8 @@ export function Segments<T extends string>({ options, value, onChange, label }: 
             accessibilityState={{ selected }}
             style={{
               minHeight: 44,
+              minWidth: 44,
+              alignItems: "center",
               justifyContent: "center",
               borderBottomWidth: 3,
               borderBottomColor: selected ? colors.primary : "transparent",

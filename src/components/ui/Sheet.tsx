@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Modal, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useKeyboardInset } from "../../hooks/useKeyboardInset";
@@ -18,8 +18,25 @@ interface SheetProps {
   footer?: ReactNode;
 }
 
+/** On the web, puts the keyboard back on what opened the sheet. A field that focuses itself loses that place. */
+function useReturnFocus(visible: boolean) {
+  const opener = useRef<HTMLElement | null>(null);
+  if (Platform.OS === "web" && visible && !opener.current) opener.current = document.activeElement as HTMLElement | null;
+  useEffect(() => {
+    if (Platform.OS !== "web" || visible || !opener.current) return;
+    const target = opener.current;
+    opener.current = null;
+    // After the sheet has faded out.
+    const timer = setTimeout(() => {
+      if (document.activeElement === document.body || !document.activeElement?.isConnected) target.focus();
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [visible]);
+}
+
 /** Comes up from the bottom on a phone and sits in the middle on a wide screen. */
 export function Sheet({ visible, onClose, title, text, children, footer }: SheetProps) {
+  useReturnFocus(visible);
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardInset();

@@ -8,7 +8,7 @@ import { onboardingStore, type UserProfile } from "../state/onboardingStore";
 import { Alert } from "../utils/alert";
 import { bringTitleKey } from "../utils/bringTitleKey";
 import { isValidCoverUrl } from "../utils/coverUrl";
-import { formatEventDateForSharing } from "../utils/formatEventDate";
+import { formatEventDate, formatEventDateForSharing } from "../utils/formatEventDate";
 import { getInviteLink } from "../utils/inviteLink";
 import { areSamePhone } from "../utils/phone";
 import { recordRsvp } from "../utils/preferences";
@@ -47,7 +47,7 @@ export function getBringAssigneeRowLabel(
   if (!assignedPhone) return null;
   const resolved = getBringAssigneeDisplayName(assignedPhone, going, profiles);
   if (resolved) return resolved;
-  return "Guest";
+  return "Someone";
 }
 
 /**
@@ -59,8 +59,10 @@ export function bringItemBlocksGuestClaim(
   viewerPhone: string,
   going: { user_phone: string }[],
   profiles: Record<string, UserProfile | null>,
+  seesGuests: boolean,
 ): boolean {
   if (c.status !== "open" || !c.assigned_user_phone) return false;
+  if (!seesGuests) return true;
   const p = c.assigned_user_phone;
   if (p === viewerPhone) return true;
   if (!going.some((r) => r.user_phone === p)) return false;
@@ -150,6 +152,16 @@ function mapEventRowToEventData(data: SupabaseEvent, hostNameForUi: string | und
   };
 }
 
+/** Same rule as the server: the host, or a guest who is going when neither names nor photos are hidden. */
+function canSeeGuestList(
+  event: { hostPhone?: string; hideGuestNames: boolean; hideGuestAvatars: boolean },
+  phone: string,
+  going: { user_phone: string }[],
+): boolean {
+  if (event.hostPhone && areSamePhone(event.hostPhone, phone)) return true;
+  return !event.hideGuestNames && !event.hideGuestAvatars && going.some((r) => r.user_phone === phone);
+}
+
 export function useEventDetails() {
   // Host vs guest rendering is derived from `eventData.hostPhone === userPhone` (DB source of truth).
   const params = useLocalSearchParams<{
@@ -229,6 +241,21 @@ export function useEventDetails() {
   }>({ going: [], pending: [], maybe: [], cant: [] });
   const plusOneCount = rsvpsByStatus.going.filter((r) => r.plus_one).length;
   const [contributions, setContributions] = useState<{ id: string; title: string; assigned_user_phone: string | null; status: "open" | "done" }[]>([]);
+  /**
+   * Reads the bring list. Items held by people who left are freed first, but only by someone who
+   * sees the full guest list: to anyone else, every other guest looks like they left.
+   */
+  const loadBringList = useCallback(
+    async (event: Parameters<typeof canSeeGuestList>[0], phone: string, going: { user_phone: string }[]) => {
+      if (!params.id) return;
+      if (canSeeGuestList(event, phone, going)) {
+        await clearContributionAssigneesNotGoing(params.id, going.map((r) => r.user_phone));
+      }
+      const items = await getContributions(params.id);
+      setContributions(items.map((c) => ({ id: c.id, title: c.title, assigned_user_phone: c.assigned_user_phone, status: c.status })));
+    },
+    [params.id, clearContributionAssigneesNotGoing, getContributions],
+  );
   const [addingBringItem, setAddingBringItem] = useState(false);
   const [bringToast, setBringToast] = useState<null | { contribId: string; itemTitle: string }>(null);
   const bringToastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -246,19 +273,15 @@ export function useEventDetails() {
     Number.isFinite(capacityNumber) &&
     Number.isInteger(capacityNumber) &&
     capacityNumber > 0;
+  const seesGuests = canSeeGuestList(eventData, userPhone, rsvpsByStatus.going);
   // Location reveal: if "reveal later", hide location until reveal time (revealHoursBefore event start)
-  const isLocationRevealed = (() => {
-    if (eventData.locationVisibility !== "reveal") return true;
-    // Reveal enabled but no hours configured → keep hidden (safe default)
-    if (eventData.revealHoursBefore == null || eventData.revealHoursBefore <= 0) return false;
-    const eventMs = typeof eventData.dateTime === "string" && eventData.dateTime !== "—"
-      ? new Date(eventData.dateTime).getTime()
-      : 0;
-    // Can't determine event time → keep hidden
-    if (!eventMs) return false;
-    const revealAt = eventMs - eventData.revealHoursBefore * 60 * 60 * 1000;
-    return Date.now() >= revealAt;
+  /** When the place opens. Null when it is not on a timer, or the timer is not set up (it then stays hidden). */
+  const revealAt = (() => {
+    if (eventData.locationVisibility !== "reveal" || !((eventData.revealHoursBefore ?? 0) > 0)) return null;
+    const start = new Date(eventData.dateTime).getTime();
+    return Number.isNaN(start) ? null : start - eventData.revealHoursBefore! * 3_600_000;
   })();
+  const isLocationRevealed = eventData.locationVisibility !== "reveal" || (revealAt !== null && Date.now() >= revealAt);
   const canGuestSeeExactLocation =
     eventData.locationExactAudience === "all_viewers" || rsvpStatus === "going";
   const showLocationText =
@@ -304,20 +327,14 @@ export function useEventDetails() {
           }
 
           const rsvps = await getRsvpsForEvent(params.id!);
-          const goingPhones = rsvps.going.map((r) => r.user_phone);
-          await clearContributionAssigneesNotGoing(params.id!, goingPhones);
-          const fetchedContribs = await getContributions(params.id!);
+          const phone = (await onboardingStore.getPhone()) || (await onboardingStore.getProfile())?.phone || "guest";
+          await loadBringList(mapEventRowToEventData(data, undefined), phone, rsvps.going);
 
           if (rsvpChangeGenerationRef.current === focusGeneration) {
             setGoingCount(countResult.count ?? 0);
             setRsvpsByStatus({ going: rsvps.going, pending: rsvps.pending, maybe: rsvps.maybe, cant: rsvps.cant });
           }
 
-          setContributions(fetchedContribs.map((c) => ({
-            id: c.id, title: c.title, assigned_user_phone: c.assigned_user_phone, status: c.status,
-          })));
-
-          const phone = (await onboardingStore.getPhone()) || (await onboardingStore.getProfile())?.phone || "guest";
           setUserPhone(phone);
           if (rsvpChangeGenerationRef.current === focusGeneration) {
             const savedRsvp = await getRsvp(params.id!, phone);
@@ -378,7 +395,7 @@ export function useEventDetails() {
       return () => {
         cancelled = true;
       };
-    }, [params.id, fetchEventRow, getRsvpsForEvent, getContributions, getRsvp, clearContributionAssigneesNotGoing, reloadKey])
+    }, [params.id, fetchEventRow, getRsvpsForEvent, getRsvp, loadBringList, reloadKey])
   );
 
   // Load user phone and existing RSVP on mount / params.id change (fallback when focus effect hasn't run yet)
@@ -464,13 +481,8 @@ export function useEventDetails() {
   const refetchContribs = useCallback(async () => {
     if (!params.id) return;
     const rsvps = await getRsvpsForEvent(params.id);
-    const goingPhones = rsvps.going.map((r) => r.user_phone);
-    await clearContributionAssigneesNotGoing(params.id, goingPhones);
-    const fetchedContribs = await getContributions(params.id!);
-    setContributions(fetchedContribs.map((c) => ({
-      id: c.id, title: c.title, assigned_user_phone: c.assigned_user_phone, status: c.status,
-    })));
-  }, [params.id, getContributions, getRsvpsForEvent, clearContributionAssigneesNotGoing]);
+    await loadBringList(eventData, userPhone, rsvps.going);
+  }, [params.id, eventData, userPhone, getRsvpsForEvent, loadBringList]);
 
   // Keep latest phone available to the realtime refresh without making it re-subscribe on every phone change.
   const userPhoneRef = useRef(userPhone);
@@ -480,19 +492,21 @@ export function useEventDetails() {
 
   // Reload the event row into eventData (used by realtime when the host edits/cancels).
   const loadEventData = useCallback(async () => {
-    if (!params.id) return;
+    if (!params.id) return null;
     let data: SupabaseEvent;
     try {
       data = await fetchEventRow(params.id);
     } catch {
-      return;
+      return null;
     }
     let hostNameForUi = data.host_name || undefined;
     if (data.host_phone) {
       const hostProf = await fetchProfile(data.host_phone);
       if (hostProf?.full_name?.trim()) hostNameForUi = hostProf.full_name.trim();
     }
-    setEventData(mapEventRowToEventData(data, hostNameForUi));
+    const next = mapEventRowToEventData(data, hostNameForUi);
+    setEventData(next);
+    return next;
   }, [params.id, fetchEventRow]);
 
   // Single refresh used by the realtime subscription: reloads event, RSVPs, contributions,
@@ -501,16 +515,11 @@ export function useEventDetails() {
     const id = params.id;
     if (!id) return;
     try {
-      const [, rsvps] = await Promise.all([loadEventData(), getRsvpsForEvent(id)]);
-      const goingPhones = rsvps.going.map((r) => r.user_phone);
-      await clearContributionAssigneesNotGoing(id, goingPhones);
-      const fetchedContribs = await getContributions(id);
+      const [event, rsvps] = await Promise.all([loadEventData(), getRsvpsForEvent(id)]);
+      if (event) await loadBringList(event, userPhoneRef.current, rsvps.going);
 
       setGoingCount(rsvps.going.length);
       setRsvpsByStatus({ going: rsvps.going, pending: rsvps.pending, maybe: rsvps.maybe, cant: rsvps.cant });
-      setContributions(fetchedContribs.map((c) => ({
-        id: c.id, title: c.title, assigned_user_phone: c.assigned_user_phone, status: c.status,
-      })));
 
       // Reflect host approve/decline on the current guest without a manual refresh.
       const phone = userPhoneRef.current;
@@ -528,7 +537,7 @@ export function useEventDetails() {
     } catch (err) {
       console.warn("[realtime] refresh failed:", err);
     }
-  }, [params.id, loadEventData, getRsvpsForEvent, clearContributionAssigneesNotGoing, getContributions]);
+  }, [params.id, loadEventData, getRsvpsForEvent, loadBringList]);
 
   // A typed address is missing from the row until this viewer may read it. Ask again once
   // they are going or the reveal time has passed.
@@ -608,8 +617,9 @@ export function useEventDetails() {
     if (!params.id) return;
     rsvpChangeGenerationRef.current += 1;
     try {
+      // Items first: the server only lets people who are going change the list.
+      if (rsvpStatus === "going") await unassignContributionsForUser(params.id, userPhone);
       await removeRsvp(params.id, userPhone);
-      await unassignContributionsForUser(params.id, userPhone);
       setRsvpStatus(null);
       setShowRsvpOptions(true);
       setUserPlusOne(false);
@@ -620,7 +630,7 @@ export function useEventDetails() {
       const message = err instanceof Error ? err.message : "Failed to clear RSVP";
       Alert.alert("Your answer was not removed", message);
     }
-  }, [params.id, userPhone, removeRsvp, unassignContributionsForUser, refetchGoingCount, fetchEvents, refetchContribs]);
+  }, [params.id, userPhone, rsvpStatus, removeRsvp, unassignContributionsForUser, refetchGoingCount, fetchEvents, refetchContribs]);
 
   // Persist RSVP when status changes (guest mode only). Tapping same state again = undo with confirmation.
   // Source of truth: DB (rsvps table). We refetch and sync store so all UI stays correct.
@@ -669,7 +679,7 @@ export function useEventDetails() {
     const wasGoing = rsvpStatus === "going";
     const willBeGoing = status === "going";
 
-    const mine = contributions.filter((item) => item.assigned_user_phone === userPhone && item.status === "open");
+    const mine = contributions.filter((item) => item.assigned_user_phone === userPhone);
     if (wasGoing && !willBeGoing && mine.length > 0 && !itemsConfirmed) {
       Alert.alert("Someone else will have to bring it", `You said you'd bring: ${mine.map((item) => item.title).join(", ")}.`, [
         { text: "Stay going", style: "cancel" },
@@ -680,6 +690,8 @@ export function useEventDetails() {
 
     rsvpChangeGenerationRef.current += 1;
     try {
+      // Items first: the server only lets people who are going change the list.
+      if (wasGoing && !willBeGoing) await unassignContributionsForUser(params.id, userPhone);
       await submitRsvp(params.id, userPhone, status, typeof params.inviteCode === "string" ? params.inviteCode : undefined);
       const savedStatus = await getRsvp(params.id, userPhone);
       setRsvpStatus(savedStatus ?? status);
@@ -689,11 +701,7 @@ export function useEventDetails() {
       await refetchGoingCount();
       await fetchEvents();
 
-      // Unassign contributions when leaving "going" status
-      if (wasGoing && !willBeGoing && savedStatus !== "going") {
-        await unassignContributionsForUser(params.id, userPhone);
-        await refetchContribs();
-      }
+      await refetchContribs();
 
       if ((status === "going" || status === "maybe") && eventData.eventType) {
         recordRsvp(eventData.eventType as EventType, status as "going" | "maybe", userPhone);
@@ -718,14 +726,15 @@ export function useEventDetails() {
     const lines: string[] = [eventData.title];
     if (!Number.isNaN(startsAt)) lines.push(formatEventDateForSharing(eventData.dateTime));
 
-    // Whoever receives this message is a guest, so the reveal time applies to the host's share too.
-    const locationVisible = isLocationRevealed && (isHostMode || canGuestSeeExactLocation);
+    // Anyone can end up with this message, so it only carries a place that every viewer may see.
+    const goingOnly = eventData.locationExactAudience !== "all_viewers";
+    const locationVisible = isLocationRevealed && !goingOnly;
     if (locationVisible && eventData.location) {
       lines.push(eventData.location, `https://maps.google.com/?q=${mapQuery}`);
     } else if (hasLocation) {
       lines.push(
-        !isHostMode && !canGuestSeeExactLocation
-          ? "The place is only shown to people who are going"
+        goingOnly
+          ? "The place is shown in Gthrz to people who are going"
           : "The place will be shown closer to the time",
       );
     }
@@ -788,9 +797,10 @@ export function useEventDetails() {
     try {
       await setPlusOne(params.id!, userPhone, bringing);
       await refetchGoingCount();
-    } catch {
+    } catch (err) {
       setUserPlusOne(!bringing);
-      if (bringing) Alert.alert("There is no room for one more", "The event is full.");
+      const full = err instanceof Error && /full/i.test(err.message);
+      if (full) Alert.alert("There is no room for one more", "The event is full.");
       else Alert.alert("That was not saved", "Check your connection and try again.");
     }
   };
@@ -842,6 +852,11 @@ export function useEventDetails() {
     hasLocation,
     showLocationText,
     isLocationRevealed,
+    /** Reads inside a sentence: "tomorrow, 8 AM", "Saturday 2 Jan, 8 AM". */
+    revealTime:
+      revealAt === null
+        ? null
+        : formatEventDate(new Date(revealAt).toISOString()).replace(/^(Today|Tonight|Tomorrow)/, (word) => word.toLowerCase()),
     canGuestSeeExactLocation,
     // answers
     rsvpStatus,
@@ -852,6 +867,7 @@ export function useEventDetails() {
     userPlusOne,
     saveMyExtra,
     // guests
+    seesGuests,
     attendanceCount,
     capacity: hasCapacity ? capacityNumber : null,
     plusOneCount,
