@@ -172,7 +172,9 @@ function mapEventRowToEventData(data: SupabaseEvent, hostNameForUi: string | und
   return {
     title: data.title || "Untitled Event",
     dateTime: data.date_time || "—",
-    location: data.location_name || data.location || "",
+    // A typed address only arrives once the server allows this viewer to read it.
+    location: data.location_name || data.location || (data.location_is_typed ? data.location_address : "") || "",
+    hasTypedAddress: data.location_is_typed ?? false,
     details: data.details || "",
     capacity: data.capacity?.toString() || "",
     hostPhone: data.host_phone || undefined,
@@ -244,6 +246,7 @@ export default function EventDetailScreen() {
     title: params.title || "Untitled Event",
     dateTime: params.dateTime || "—",
     location: "",
+    hasTypedAddress: false as boolean,
     details: params.details || "",
     capacity: params.capacity || "",
     hostPhone: "" as string | undefined,
@@ -333,6 +336,8 @@ export default function EventDetailScreen() {
     eventData.locationExactAudience === "all_viewers" || rsvpStatus === "going";
   const showLocationText =
     eventData.location && (isHostMode || (canGuestSeeExactLocation && isLocationRevealed));
+
+  const hasLocation = !!eventData.location || eventData.hasTypedAddress;
 
   /** Only "going" guests can claim/unclaim Bring items; pending guests see the list read-only. */
   const bringGuestCanInteract = !isHostMode && rsvpStatus === "going";
@@ -606,6 +611,15 @@ export default function EventDetailScreen() {
     }
   }, [params.id, loadEventData, getRsvpsForEvent, clearContributionAssigneesNotGoing, getContributions]);
 
+  // A typed address is missing from the row until this viewer may read it. Ask again once
+  // they are going or the reveal time has passed.
+  const shouldLoadTypedAddress =
+    eventData.hasTypedAddress && !eventData.location && canGuestSeeExactLocation && isLocationRevealed;
+  useEffect(() => {
+    if (!shouldLoadTypedAddress) return;
+    loadEventData().catch((err) => console.warn("Failed to load the address:", err));
+  }, [shouldLoadTypedAddress, loadEventData]);
+
   // Subscribe to realtime changes for this event. Coalesce bursts (e.g. event + rsvp updates
   // from a single host action) with a short debounce so we refetch once, not per row.
   useEffect(() => {
@@ -824,7 +838,8 @@ export default function EventDetailScreen() {
       lines.push(formatEventDate(dateTime));
     }
 
-    const locationVisible = isHostMode || (canGuestSeeExactLocation && isLocationRevealed);
+    // Whoever receives this message is a guest, so the reveal time applies to the host's share too.
+    const locationVisible = isLocationRevealed && (isHostMode || canGuestSeeExactLocation);
     if (locationVisible && eventData.location) {
       lines.push(`📍 ${eventData.location}`);
       const mapQuery =
@@ -832,9 +847,9 @@ export default function EventDetailScreen() {
           ? `${eventData.locationLat},${eventData.locationLng}`
           : encodeURIComponent(eventData.location);
       lines.push(`https://maps.google.com/?q=${mapQuery}`);
-    } else if (eventData.location) {
+    } else if (hasLocation) {
       lines.push(
-        !canGuestSeeExactLocation
+        !isHostMode && !canGuestSeeExactLocation
           ? "📍 Location visible to going guests only"
           : "📍 Location will be revealed later"
       );
@@ -1177,7 +1192,7 @@ export default function EventDetailScreen() {
           </Text>
 
           {/* Location line — under date, with privacy rules */}
-          {eventData.location ? (
+          {hasLocation ? (
             showLocationText ? (
               <Pressable
                 onPress={async () => {
@@ -1232,7 +1247,11 @@ export default function EventDetailScreen() {
                 >
                   {!canGuestSeeExactLocation
                     ? "Visible to going guests only"
-                    : `Location revealed ${revealTimeLabel(eventData.revealHoursBefore ?? 0)}`}
+                    : isLocationRevealed
+                      ? rsvpStatus === "going"
+                        ? "Address shows later"
+                        : "Visible to going guests only"
+                      : `Location revealed ${revealTimeLabel(eventData.revealHoursBefore ?? 0)}`}
                 </Text>
               </View>
             )
