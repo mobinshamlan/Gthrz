@@ -438,7 +438,10 @@ export default function EditEventScreen() {
           .single();
         if (fetchError) throw fetchError;
         if (data) {
-          const { data: exactLocation } = await supabase.rpc("get_event_exact_location", { p_event_id: params.id });
+          const { data: exactLocation, error: locationError } = await supabase.rpc("get_event_exact_location", { p_event_id: params.id });
+          // Without the address the form would look empty, and saving it would erase the address.
+          if (locationError) throw locationError;
+          if (data.location_is_typed && !exactLocation) throw new Error("Couldn't load the address. Try again.");
           const eventData = { ...data, ...(exactLocation && typeof exactLocation === "object" ? exactLocation : {}) };
           if (!areSamePhone(data.host_phone, phone)) {
             setError("You can only edit events you created");
@@ -447,12 +450,16 @@ export default function EditEventScreen() {
           }
           setTitle(data.title || "");
           setSelectedDate(data.date_time ? new Date(data.date_time) : null);
-          setLocationData({
-            name: data.location_name || data.location || "",
-            address: eventData.location_address || undefined,
-            lat: eventData.location_lat ?? undefined,
-            lng: eventData.location_lng ?? undefined,
-          });
+          // A typed address is one line of text, so it goes back into the field the host typed it in.
+          const loadedLocation: LocationSelection = data.location_is_typed
+            ? { name: eventData.location_address || "" }
+            : {
+                name: data.location_name || data.location || "",
+                address: eventData.location_address || undefined,
+                lat: eventData.location_lat ?? undefined,
+                lng: eventData.location_lng ?? undefined,
+              };
+          setLocationData(loadedLocation);
           setDetails(data.details || "");
           const capStr = data.capacity?.toString() || "";
           setCapacityMode(capStr !== "" ? "set" : "unlimited");
@@ -498,12 +505,7 @@ export default function EditEventScreen() {
           initialValuesRef.current = {
             title: data.title || "",
             dateTime: data.date_time ? new Date(data.date_time).getTime() : null,
-            locationJson: serializeLocationForDirty({
-              name: data.location_name || data.location || "",
-              address: eventData.location_address || undefined,
-              lat: eventData.location_lat ?? undefined,
-              lng: eventData.location_lng ?? undefined,
-            }),
+            locationJson: serializeLocationForDirty(loadedLocation),
             details: data.details || "",
             capacityMode: capStr !== "" ? "set" : "unlimited",
             capacityValue: capStr,

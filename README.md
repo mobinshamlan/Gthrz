@@ -308,12 +308,13 @@ Push notification infrastructure is implemented using Expo Notifications and Sup
 
 # Testing
 
-The privacy rules are covered by a pgTAP test suite that runs against the database: `supabase/tests/event_privacy_rls.test.sql` (9 tests). It checks that:
+The privacy rules are covered by a pgTAP test suite that runs against the database: `supabase/tests/event_privacy_rls.test.sql` (29 tests). It checks that:
 
 - A guest with an RSVP can read their private event; a stranger and an anonymous user cannot.
 - Hidden guest names and avatars hide other guests' RSVPs.
 - The exact address can't be selected from the events table, and an invite-code lookup doesn't return it.
 - Before the reveal time a guest can't read the exact location; after it an approved guest can, and the host always can.
+- An address the host types by hand follows the same rules, including events saved before the rule existed.
 
 `supabase/tests/phone_format_rls.test.sql` (8 tests) checks that a signed-in phone number matches the saved one, whether or not it has a plus.
 
