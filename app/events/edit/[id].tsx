@@ -238,7 +238,6 @@ function LoadedForm({ id, initial }: { id: string; initial: EventFormValues }) {
     <EventForm
       title="Edit event"
       form={form}
-      eventId={id}
       submitLabel={saving ? "Saving your changes" : "Save changes"}
       saving={saving}
       busy={deleting}

@@ -7,6 +7,7 @@ import { TEST_CODE, TEST_PEOPLE, type TestPerson } from "../lib/testPeople";
 import { onboardingStore } from "../state/onboardingStore";
 import { colors } from "../theme/colors";
 import { spacing } from "../theme/spacing";
+import { spoken } from "../utils/spokenState";
 
 /** Signs in as one of the two test people, through the app's real sign-in. */
 async function becomePerson(person: TestPerson) {
@@ -49,6 +50,8 @@ export function TestBar() {
   const people = Object.keys(TEST_PEOPLE) as TestPerson[];
   return (
     <View
+      role="region"
+      aria-label="Test version"
       style={{
         minHeight: 44,
         flexDirection: "row",
@@ -87,7 +90,7 @@ function BarButton({ label, active, onPress }: { label: string; active?: boolean
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole="button"
-      accessibilityState={{ selected: active }}
+      {...spoken.pressed(active)}
       style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 2 }}
     >
       <Text

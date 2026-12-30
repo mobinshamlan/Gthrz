@@ -5,6 +5,7 @@ import { colors } from "../../theme/colors";
 import { radius } from "../../theme/radius";
 import { spacing } from "../../theme/spacing";
 import { typography } from "../../theme/typography";
+import { spoken } from "../../utils/spokenState";
 
 const ROW = { minHeight: 52, flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.md } as const;
 const labelText = { fontSize: typography.sizes.md, color: colors.text } as const;
@@ -108,7 +109,7 @@ export function QuickPick({ label, selected, onPress, accessibilityLabel }: { la
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityState={selected === undefined ? undefined : { selected }}
+      {...spoken.pressed(selected)}
       style={({ pressed }) => ({
         minHeight: 48,
         minWidth: 48,

@@ -53,7 +53,7 @@ export default function ProfileEditScreen() {
     try {
       let resolvedAvatarUri: string | undefined = editAvatarUri ?? undefined;
       if (editAvatarUri && !editAvatarUri.startsWith("http")) {
-        const uploadResult = await uploadAvatar(editAvatarUri, phone);
+        const uploadResult = await uploadAvatar(editAvatarUri);
         if ("error" in uploadResult) {
           Alert.alert("Your photo did not upload", uploadResult.error);
           setSaving(false);

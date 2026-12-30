@@ -54,7 +54,7 @@ export function EventPreview({ values, onChangePhoto, localPhoto, ratio }: Event
                 variant="secondary"
                 size="sm"
                 onPress={onChangePhoto}
-                style={{ position: "absolute", right: spacing.sm, bottom: spacing.sm }}
+                style={{ position: "absolute", right: spacing.sm, top: spacing.sm }}
               />
             </View>
             <TitleMark

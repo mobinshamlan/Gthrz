@@ -35,6 +35,8 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 const EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send";
+/** Times one person can send the same notification about the same event in a day. */
+const DAILY_LIMIT = 10;
 const OPTIONAL_EXPO_TOKEN = Deno.env.get("EXPO_ACCESS_TOKEN") ?? "";
 
 const corsHeaders = {
@@ -123,15 +125,23 @@ Deno.serve(async (req: Request): Promise<Response> => {
     // Caller is the guest acting on their own RSVP; notify the host (not the caller).
     const { data: ownRsvp } = await admin
       .from("rsvps")
-      .select("event_id")
+      .select("status")
       .eq("event_id", eventId)
       .eq("user_phone", callerPhone)
       .maybeSingle();
-    if (!ownRsvp) return json({ error: "forbidden" }, 403);
+    if (!ownRsvp || (ownRsvp.status === "pending") !== (type === "join_request_created")) return json({ error: "forbidden" }, 403);
     if (hostPhone && hostPhone !== callerPhone) recipientPhones = [hostPhone];
   } else if (type === "bring_item_claimed") {
     // Only guest self-claims notify the host. Host assigning to a guest is a no-op.
     if (isCallerHost) return json({ ok: true, sent: 0, skipped: "host_claim" });
+    // The caller must really be bringing something to this event.
+    const { data: ownItems } = await admin
+      .from("event_contributions")
+      .select("id")
+      .eq("event_id", eventId)
+      .eq("assigned_user_phone", callerPhone)
+      .limit(1);
+    if (!ownItems?.length) return json({ error: "forbidden" }, 403);
     if (hostPhone) recipientPhones = [hostPhone];
   } else if (type === "join_request_approved" || type === "join_request_declined") {
     // Host-only action; notify the targeted guest.
@@ -139,15 +149,19 @@ Deno.serve(async (req: Request): Promise<Response> => {
     if (!targetPhone) return json({ error: "missing_target" }, 400);
     const { data: targetRsvp } = await admin
       .from("rsvps")
-      .select("event_id")
+      .select("status, declined_by_host")
       .eq("event_id", eventId)
       .eq("user_phone", targetPhone)
       .maybeSingle();
     if (!targetRsvp) return json({ error: "target_not_found" }, 404);
+    // Only say what really happened.
+    const happened = type === "join_request_approved" ? targetRsvp.status === "going" : targetRsvp.declined_by_host === true;
+    if (!happened) return json({ error: "not_answered" }, 409);
     recipientPhones = [targetPhone];
   } else if (type === "event_cancelled") {
     // Host-only; notify guests who still have access (going/pending/maybe), never declined.
     if (!isCallerHost) return json({ error: "forbidden" }, 403);
+    if (event.status !== "cancelled") return json({ error: "not_cancelled" }, 409);
     const { data: rsvps } = await admin
       .from("rsvps")
       .select("user_phone, status")
@@ -163,6 +177,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
   // De-duplicate recipients.
   recipientPhones = Array.from(new Set(recipientPhones.filter(Boolean)));
   if (recipientPhones.length === 0) return json({ ok: true, sent: 0 });
+
+  // --- Stop one person from sending the same thing over and over. ---
+  const { data: allowed, error: countErr } = await admin.rpc("take_daily_use", {
+    p_key: ["notify", userData.user?.id, eventId, type, targetPhone ?? ""].join(":"),
+    p_limit: DAILY_LIMIT,
+  });
+  if (countErr) return json({ error: "limit_check_failed" }, 500);
+  if (!allowed) return json({ ok: true, sent: 0, skipped: "daily_limit" });
 
   // --- Fetch active Expo tokens for recipients. ---
   const { data: tokenRows, error: tokenErr } = await admin

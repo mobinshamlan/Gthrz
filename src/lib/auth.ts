@@ -18,7 +18,7 @@
  * - upsertProfile({ phone, fullName?, avatarUrl? }), fetchProfile(phone) — Supabase profiles by phone.
  * - syncCurrentProfileFromServer() — refresh current user profile from Supabase into local cache (server wins).
  */
-import { readLocalFile } from "../utils/readLocalFile";
+import { uploadPhoto } from "../utils/uploadPhoto";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { supabase } from "./supabase";
 import { onboardingStore } from "../state/onboardingStore";
@@ -241,49 +241,8 @@ export async function syncCurrentProfileFromServer(): Promise<void> {
   await onboardingStore.saveProfileForPhone(normalizedPhone, profile);
 }
 
-/**
- * Upload avatar image to Supabase Storage and return the public URL.
- * Uses the `avatars` public bucket. File path: avatars/{sanitizedPhone}.jpg
- * If the URI is already a remote URL (https://), returns it as-is.
- * Does NOT swallow errors: callers must show an error and keep avatar_url unchanged on failure.
- */
-export async function uploadAvatar(
-  localUri: string,
-  phone: string
-): Promise<{ url: string } | { error: string }> {
-  if (localUri.startsWith("http://") || localUri.startsWith("https://")) {
-    return { url: localUri };
-  }
-
-  const sanitizedPhone = phone.replace(/\D/g, "") || "unknown";
-  const filePath = `${sanitizedPhone}.jpg`;
-
-  try {
-    const bytes = await readLocalFile(localUri);
-
-    const { error } = await supabase.storage
-      .from("avatars")
-      .upload(filePath, bytes, {
-        contentType: "image/jpeg",
-        upsert: true,
-      });
-
-    if (error) {
-      if (__DEV__) console.warn("[uploadAvatar] Upload error:", error.message);
-      return { error: error.message };
-    }
-
-    const { data: urlData } = supabase.storage
-      .from("avatars")
-      .getPublicUrl(filePath);
-
-    // Cache-bust avatar URL so updated image appears immediately on current screen
-    // even when uploading to the same storage path (upsert true).
-    const url = `${urlData.publicUrl}?v=${Date.now()}`;
-    return { url };
-  } catch (err) {
-    const message = err instanceof Error ? err.message : "Upload failed";
-    if (__DEV__) console.warn("[uploadAvatar] Exception:", message);
-    return { error: message };
-  }
+/** Uploads a profile photo and returns its public link. A link is returned as it is. */
+export async function uploadAvatar(localUri: string): Promise<{ url: string } | { error: string }> {
+  if (/^https?:\/\//.test(localUri)) return { url: localUri };
+  return uploadPhoto("avatars", localUri);
 }

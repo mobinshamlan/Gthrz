@@ -164,17 +164,17 @@ export async function savePushTokenForUser(userPhone: string): Promise<void> {
 }
 
 /**
- * Best-effort sign-out cleanup: deactivate this device's token so the user stops
- * receiving pushes after signing out. Must run BEFORE supabase.auth.signOut() while
+ * Best-effort sign-out cleanup: remove this device's token so the user stops receiving
+ * pushes, and the next person who signs in on this phone can register it. Must run BEFORE supabase.auth.signOut() while
  * the session (and RLS phone claim) is still valid. Never throws.
  */
-export async function deactivatePushTokenForCurrentDevice(): Promise<void> {
+export async function removePushTokenForCurrentDevice(): Promise<void> {
   try {
     if (Platform.OS === "web" || !Device.isDevice) return;
 
     const { data: sessionData } = await supabase.auth.getSession();
     if (!sessionData.session) {
-      devLog("no Supabase session; skipping token deactivation");
+      devLog("no Supabase session; skipping token removal");
       return;
     }
 
@@ -190,11 +190,11 @@ export async function deactivatePushTokenForCurrentDevice(): Promise<void> {
 
     const { error } = await supabase
       .from("user_push_tokens")
-      .update({ is_active: false, updated_at: new Date().toISOString() })
+      .delete()
       .eq("expo_push_token", token);
-    if (error) devLog("token deactivation failed", error.message);
+    if (error) devLog("token removal failed", error.message);
   } catch (err) {
-    devLog("deactivatePushTokenForCurrentDevice failed", err);
+    devLog("removePushTokenForCurrentDevice failed", err);
   }
 }
 

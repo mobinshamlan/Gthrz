@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { fetchProfile } from "../lib/auth";
 import { subscribeToEventRealtime } from "../lib/realtime";
-import { EVENT_SELECT_COLUMNS, normalizeEventType, supabase, type Event as SupabaseEvent, type EventType } from "../lib/supabase";
+import { normalizeEventType, publicEventColumns, supabase, type Event as SupabaseEvent, type EventType } from "../lib/supabase";
 import { RsvpUserFacingError, useEvents } from "../state/eventsStore";
 import { onboardingStore, type UserProfile } from "../state/onboardingStore";
 import { Alert } from "../utils/alert";
@@ -178,9 +178,9 @@ export function useEventDetails() {
     const code = typeof params.inviteCode === "string" ? params.inviteCode : null;
     const result = code
       ? await supabase.rpc("get_event_by_invite_code", { p_code: code })
-      : await supabase.from("events").select(EVENT_SELECT_COLUMNS).eq("id", id).single();
+      : await supabase.from("events").select(await publicEventColumns()).eq("id", id).single();
     if (result.error) throw result.error;
-    const row = result.data as SupabaseEvent | null;
+    const row = result.data as unknown as SupabaseEvent | null;
     if (!row || row.id !== id) throw new Error("Event is unavailable");
     const { data: exactLocation } = await supabase.rpc("get_event_exact_location", { p_event_id: id });
     return { ...row, ...(exactLocation && typeof exactLocation === "object" ? exactLocation : {}) } as SupabaseEvent;

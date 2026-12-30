@@ -9,6 +9,7 @@ import { spacing } from "../theme/spacing";
 import { typography } from "../theme/typography";
 import type { IconName } from "./AppButton";
 import { LogoWord } from "./LogoWord";
+import { spoken } from "../utils/spokenState";
 
 export type MainTab = "home" | "discover" | "events" | "profile";
 
@@ -49,7 +50,7 @@ export function BottomNavBar({ active }: { active: MainTab }) {
       }}
     >
       <View
-        accessibilityRole="tablist"
+        {...spoken.navigation}
         style={{ height: BOTTOM_BAR_HEIGHT, flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.xs }}
       >
         {ITEMS.map((item) => {
@@ -65,8 +66,7 @@ export function BottomNavBar({ active }: { active: MainTab }) {
             <Pressable
               key={item.tab}
               onPress={() => openTab(active, item.tab)}
-              accessibilityRole="tab"
-              accessibilityState={{ selected }}
+              {...spoken.destination(selected)}
               accessibilityLabel={item.label}
               style={({ pressed }) => ({
                 flex: 1,
@@ -129,6 +129,7 @@ export function SideRail() {
   };
   return (
     <View
+      {...spoken.navigation}
       style={{
         width: RAIL_WIDTH,
         paddingVertical: spacing.xxl,
@@ -141,7 +142,7 @@ export function SideRail() {
       <Pressable onPress={() => open("home")} accessibilityRole="link" accessibilityLabel="Gthrz, home">
         <LogoWord size={52} />
       </Pressable>
-      <View accessibilityRole="tablist" style={{ gap: spacing.sm, alignItems: "center" }}>
+      <View style={{ gap: spacing.sm, alignItems: "center" }}>
         {ITEMS.map((item) => {
           const selected = item.tab === active;
           if (item.tab === "create") {
@@ -155,8 +156,7 @@ export function SideRail() {
             <Pressable
               key={item.tab}
               onPress={() => open(item.tab as MainTab)}
-              accessibilityRole="tab"
-              accessibilityState={{ selected }}
+              {...spoken.destination(selected)}
               accessibilityLabel={item.label}
               style={({ pressed }) => ({
                 width: 76,

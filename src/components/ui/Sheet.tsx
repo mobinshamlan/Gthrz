@@ -42,7 +42,7 @@ export function Sheet({ visible, onClose, title, text, children, footer }: Sheet
   const keyboard = useKeyboardInset();
   const floating = width >= 640;
   return (
-    <Modal visible={visible} transparent animationType={Platform.OS === "web" ? "fade" : "slide"} onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType={Platform.OS === "web" ? "fade" : "slide"} onRequestClose={onClose} accessibilityLabel={title ?? "Options"}>
       <View
         style={{
           flex: 1,
@@ -54,8 +54,9 @@ export function Sheet({ visible, onClose, title, text, children, footer }: Sheet
       >
         <Pressable
           onPress={onClose}
-          accessibilityLabel="Close"
-          focusable={false}
+          // The close button does the same, so this one is only for a tap.
+          aria-hidden
+          tabIndex={-1}
           style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0 }}
         />
         <View

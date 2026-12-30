@@ -10,7 +10,7 @@ import { Avatar } from "../src/components/ui/Avatar";
 import { TitleMark } from "../src/components/ui/TitleMark";
 import { useLayout } from "../src/hooks/useLayout";
 import { signOut as authSignOut, syncCurrentProfileFromServer } from "../src/lib/auth";
-import { deactivatePushTokenForCurrentDevice } from "../src/lib/notifications";
+import { removePushTokenForCurrentDevice } from "../src/lib/notifications";
 import { useEvents, type Event } from "../src/state/eventsStore";
 import { useFavorites } from "../src/state/favoritesStore";
 import { onboardingStore, type UserProfile } from "../src/state/onboardingStore";
@@ -76,7 +76,7 @@ export default function ProfileScreen() {
     const currentPhone = phone ?? (await onboardingStore.getPhone()) ?? "";
     await clearPreferencesForPhone(currentPhone);
     // Deactivate this device's push token while the session is still valid (best effort).
-    await deactivatePushTokenForCurrentDevice();
+    await removePushTokenForCurrentDevice();
     await authSignOut();
     await onboardingStore.reset();
     await reloadFavorites();

@@ -68,7 +68,8 @@ export function AppButton({
       disabled={off}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled: off, busy: loading }}
+      aria-disabled={off}
+      aria-busy={loading}
       style={({ pressed }) => [
         {
           minHeight: HEIGHTS[size],

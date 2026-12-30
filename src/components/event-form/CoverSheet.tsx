@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Image, Platform, Pressable, ScrollView, View } from "react-native";
+import { Image, Pressable, ScrollView, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { EVENT_TYPE_OPTIONS } from "../../constants/eventFormOptions";
@@ -9,22 +9,22 @@ import { radius } from "../../theme/radius";
 import { spacing } from "../../theme/spacing";
 import { Alert } from "../../utils/alert";
 import { getCoverOptions, getCoverSource, getDefaultCoverKey } from "../../utils/covers";
-import { uploadEventCover } from "../../utils/uploadEventCover";
+import { uploadPhoto } from "../../utils/uploadPhoto";
 import { AppButton } from "../AppButton";
 import { Measured } from "../ui/Measured";
 import { Segments } from "../ui/Segments";
 import type { EventFormValues } from "./useEventForm";
+import { spoken } from "../../utils/spokenState";
 
 interface CoverSheetProps {
   values: EventFormValues;
-  eventId?: string;
   /** `file` is the picked photo on this device, ready to show before the uploaded one loads. */
   onPick: (cover: Pick<EventFormValues, "coverKey" | "coverUrl">, file?: string) => void;
 }
 
 const COLUMNS = 3;
 
-export function CoverSheet({ values, eventId, onPick }: CoverSheetProps) {
+export function CoverSheet({ values, onPick }: CoverSheetProps) {
   const [type, setType] = useState<EventType>(values.eventType ?? "gathering");
   const [uploading, setUploading] = useState(false);
   const current = values.coverUrl ? null : values.coverKey || getDefaultCoverKey(values.eventType);
@@ -33,21 +33,14 @@ export function CoverSheet({ values, eventId, onPick }: CoverSheetProps) {
   const types = [...EVENT_TYPE_OPTIONS].sort((a, b) => Number(b.value === first) - Number(a.value === first));
 
   const upload = async () => {
-    if (Platform.OS !== "web") {
-      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (status !== "granted") {
-        Alert.alert("Photos are off for Gthrz", "Allow photos in your phone's settings to use your own.");
-        return;
-      }
-    }
     const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [1, 1], quality: 0.8 });
     const uri = result.canceled ? undefined : result.assets[0]?.uri;
     if (!uri) return;
     setUploading(true);
     try {
-      const coverUrl = await uploadEventCover(uri, eventId);
-      if (coverUrl) onPick({ coverUrl, coverKey: "" }, uri);
-      else Alert.alert("Your photo did not upload", "Try again, or choose one of ours.");
+      const uploaded = await uploadPhoto("event-covers", uri);
+      if ("url" in uploaded) onPick({ coverUrl: uploaded.url, coverKey: "" }, uri);
+      else Alert.alert("Your photo did not upload", uploaded.error);
     } finally {
       setUploading(false);
     }
@@ -80,7 +73,7 @@ export function CoverSheet({ values, eventId, onPick }: CoverSheetProps) {
                     disabled={uploading}
                     accessibilityRole="button"
                     accessibilityLabel={`${types.find((t) => t.value === type)?.label} photo ${option.key.split("_")[1]}`}
-                    accessibilityState={{ selected }}
+                    {...spoken.pressed(selected)}
                     style={({ pressed }) => ({ width: size, height: size, borderRadius: radius.xs, overflow: "hidden", opacity: pressed ? 0.7 : 1 })}
                   >
                     <Image source={getCoverSource(option.key, type)} resizeMode="cover" style={{ width: size, height: size }} />

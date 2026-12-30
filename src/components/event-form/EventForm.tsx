@@ -54,7 +54,6 @@ interface EventFormProps {
   error?: string | null;
   /** Only called when nothing is missing. */
   onSubmit: (date: Date) => void;
-  eventId?: string;
   planner?: SmartPlanner;
   /** Takes over switching "Approve each guest" off, which can affect people already waiting. */
   onStopApproving?: () => void;
@@ -87,7 +86,6 @@ export function EventForm({
   busy = false,
   error,
   onSubmit,
-  eventId,
   planner,
   onStopApproving,
   children,
@@ -153,7 +151,7 @@ export function EventForm({
   };
 
   const sheets: Record<SheetName, { title: string; text?: string; body: () => ReactNode }> = {
-    cover: { title: "Change photo", body: () => <CoverSheet values={values} eventId={eventId} onPick={pickCover} /> },
+    cover: { title: "Change photo", body: () => <CoverSheet values={values} onPick={pickCover} /> },
     planner: {
       title: "Smart Planner",
       text: "Describe your event. You get suggestions to use or ignore.",

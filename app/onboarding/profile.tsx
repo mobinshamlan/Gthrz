@@ -29,7 +29,7 @@ export default function ProfileScreen() {
 
     let remoteAvatarUrl: string | undefined;
     if (avatarUri && phone) {
-      const uploadResult = await uploadAvatar(avatarUri, phone);
+      const uploadResult = await uploadAvatar(avatarUri);
       if ("error" in uploadResult) {
         Alert.alert("Your photo did not upload", uploadResult.error);
         return;

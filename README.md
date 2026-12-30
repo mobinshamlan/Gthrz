@@ -3,13 +3,13 @@
 
 Gthrz is a privacy-first app, for phones and the browser, for creating, joining, and managing social events.
 
-Built with **React Native**, **Expo**, **TypeScript**, **Supabase**, and **OpenAI**, it focuses on secure event management, realtime collaboration, and AI-assisted planning while giving hosts fine-grained control over guest privacy and event visibility.
+Built with **React Native**, **Expo**, **TypeScript**, **Supabase**, and **Claude**, it focuses on secure event management, realtime collaboration, and AI-assisted planning while giving hosts fine-grained control over guest privacy and event visibility.
 
 ---
 
 ## Highlights
 
-- 🤖 AI Smart Planner powered by OpenAI
+- 🤖 AI Smart Planner powered by Claude
 - 📱 One codebase for iOS, Android and the web, built with React Native & Expo
 - 🔐 Phone OTP authentication with Supabase
 - ⚡ Realtime synchronization using Supabase Realtime
@@ -61,7 +61,7 @@ User Prompt
 Supabase Edge Function
       │
       ▼
-OpenAI Responses API (GPT-5-mini)
+Claude API (Claude Haiku 5.5)
       │
       ▼
 Structured SmartPlan JSON
@@ -143,7 +143,7 @@ Manage your profile, saved events, and hosted events.
 - Inline suggestion workflow
 - Individual suggestion acceptance
 - User-controlled editing
-- OpenAI Responses API integration
+- Claude API integration, with daily limits per person and for the whole app
 
 ### Authentication
 
@@ -205,8 +205,8 @@ Manage your profile, saved events, and hosted events.
 
 ### AI
 
-- OpenAI Responses API
-- GPT-5-mini
+- Claude API
+- Claude Haiku 5.5
 
 ### Notifications
 
@@ -270,7 +270,7 @@ EXPO_PUBLIC_SUPABASE_ANON_KEY=
 To enable AI features, configure the following Supabase secret:
 
 ```text
-OPENAI_API_KEY
+ANTHROPIC_API_KEY
 ```
 
 Install dependencies:
@@ -338,6 +338,12 @@ The privacy rules are covered by a pgTAP test suite that runs against the databa
 - An address the host types by hand follows the same rules, including events saved before the rule existed.
 
 `supabase/tests/phone_format_rls.test.sql` (8 tests) checks that a signed-in phone number matches the saved one, whether or not it has a plus.
+
+`supabase/tests/photo_storage_rls.test.sql` (9 tests) checks that people can only add photos to their own folder, and that nobody can replace or list them.
+
+`supabase/tests/strangers_rls.test.sql` (8 tests) checks that someone who isn't signed in can't read a host's phone number, also not through an invite, and can't list invite codes.
+
+`supabase/tests/daily_uses.test.sql` (5 tests) checks the daily limits on the Smart Planner and notifications.
 
 Run them with `supabase test db` (needs the Supabase CLI and a local stack).
 
