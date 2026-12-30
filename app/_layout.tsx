@@ -4,7 +4,7 @@ import { Stack, Redirect, useGlobalSearchParams, useSegments, useRootNavigationS
 import { EventsProvider } from "../src/state/eventsStore";
 import { FavoritesProvider } from "../src/state/favoritesStore";
 import { onboardingStore } from "../src/state/onboardingStore";
-import { syncCurrentProfileFromServer } from "../src/lib/auth";
+import { isDevMode, syncCurrentProfileFromServer } from "../src/lib/auth";
 import { savePushTokenForUser } from "../src/lib/notifications";
 import { supabase } from "../src/lib/supabase";
 import { SideRail } from "../src/components/BottomNavBar";
@@ -37,8 +37,16 @@ function OnboardingGate({ children }: { children: React.ReactNode }) {
         pushTokenRegistrationAttempted.current = true;
         void (async () => {
           try {
-            const { data } = await supabase.auth.getSession();
-            if (!data.session) return;
+            const { data, error } = await supabase.auth.getSession();
+            if (!data.session) {
+              // The sign-in ran out (an error here means offline: leave them in). Nothing loads
+              // without it, so ask for the phone again; the profile comes back after the code.
+              if (!error && !(await isDevMode())) {
+                await onboardingStore.setOnboarded(false);
+                setIsOnboarded(false);
+              }
+              return;
+            }
             const phone = (await onboardingStore.getPhone())?.trim();
             if (!phone) return;
             savePushTokenForUser(phone).catch(() => {});
