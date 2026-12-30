@@ -26,7 +26,9 @@ export function ColumnScreen({ title, onBack, right, children, footer, aside, sc
   return (
     <Screen>
       <Stack.Screen options={{ headerShown: false }} />
-      <StackScreenTopBar title={title} onBack={onBack} right={right} />
+      <View style={wide ? { width: "100%", maxWidth: beside ? MAX_COLUMN + spacing.xxxl + ASIDE_WIDTH : MAX_COLUMN, alignSelf: "center" } : null}>
+        <StackScreenTopBar title={title} onBack={onBack} right={right} />
+      </View>
       <View style={{ flex: 1, flexDirection: "row", justifyContent: "center", gap: spacing.xxxl }}>
         <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, maxWidth: beside ? MAX_COLUMN : undefined }}>
           <ScrollView

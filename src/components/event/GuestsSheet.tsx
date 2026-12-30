@@ -76,8 +76,8 @@ export function GuestsSheet({ event, visible, onClose }: { event: EventDetails; 
           <GuestRow key={guest.user_phone} event={event} guest={guest} below={isHostMode}>
             {isHostMode ? (
               <View style={{ flexDirection: "row", gap: spacing.sm }}>
-                <AppButton title="Let in" size="sm" style={{ paddingHorizontal: spacing.md }} loading={busy === guest.user_phone} onPress={() => void run(guest.user_phone, event.approveGuest)} />
-                <AppButton title="Say no" size="sm" style={{ paddingHorizontal: spacing.md }} variant="secondary" disabled={busy === guest.user_phone} onPress={() => decline(guest)} />
+                <AppButton title="Let in" accessibilityLabel={`Let ${guestFor(event, guest.user_phone).label} in`} size="sm" style={{ paddingHorizontal: spacing.md }} loading={busy === guest.user_phone} onPress={() => void run(guest.user_phone, event.approveGuest)} />
+                <AppButton title="Say no" accessibilityLabel={`Say no to ${guestFor(event, guest.user_phone).label}`} size="sm" style={{ paddingHorizontal: spacing.md }} variant="secondary" disabled={busy === guest.user_phone} onPress={() => decline(guest)} />
               </View>
             ) : null}
           </GuestRow>

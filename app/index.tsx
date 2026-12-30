@@ -241,9 +241,19 @@ function NextEvent({ event, userPhone, width, gutter, wide, screenHeight }: Next
       <Cover {...event} width={photoWidth} height={photoHeight} radius={wide ? radius.xs : 0} />
       <LinearGradient
         colors={["rgba(20,18,19,0)", "rgba(20,18,19,0.86)", colors.background]}
-        locations={[0, 0.72, 1]}
-        style={{ position: "absolute", left: 0, right: 0, top: photoHeight * 0.42, height: photoHeight * 0.58 + 1 }}
+        locations={[0, wide ? 0.62 : 0.72, 1]}
+        style={{ position: "absolute", left: 0, right: 0, top: photoHeight * (wide ? 0.25 : 0.42), height: photoHeight * (wide ? 0.75 : 0.58) + 1 }}
       />
+      {wide ? (
+        // The name sits on the photo here, so its side is darker whatever the photo shows.
+        <LinearGradient
+          colors={["rgba(20,18,19,0.72)", "rgba(20,18,19,0.6)", "rgba(20,18,19,0)"]}
+          locations={[0, 0.45, 0.85]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={{ position: "absolute", left: 0, right: 0, top: 0, height: photoHeight }}
+        />
+      ) : null}
       <View style={{ marginTop: wide ? -190 : -86, paddingHorizontal: wide ? 40 : gutter, gap: spacing.md }}>
         <TitleMark title={event.title} width={markWidth} minHeight={wide ? 120 : 96} maxHeight={wide ? 150 : 170} />
         <View style={{ gap: spacing.xs }}>

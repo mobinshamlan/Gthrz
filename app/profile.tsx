@@ -18,6 +18,7 @@ import { colors } from "../src/theme/colors";
 import { spacing } from "../src/theme/spacing";
 import { typography } from "../src/theme/typography";
 import { Alert } from "../src/utils/alert";
+import { showNotice } from "../src/utils/notice";
 import { compareEventsDefaultChronological } from "../src/utils/eventListOrdering";
 import { openEvent } from "../src/utils/openEvent";
 import { areSamePhone } from "../src/utils/phone";
@@ -87,7 +88,7 @@ export default function ProfileScreen() {
   const handleResetRecommendations = async () => {
     const currentPhone = phone ?? (await onboardingStore.getPhone()) ?? "";
     await clearPreferences(currentPhone);
-    Alert.alert("Suggestions start fresh", "Home will learn what you like from here on.");
+    showNotice("Suggestions reset");
   };
 
   const cardWidth = wide ? 190 : 150;
@@ -162,7 +163,16 @@ export default function ProfileScreen() {
         </View>
 
         <View style={{ maxWidth: 560 }}>
-          <SettingRow icon="sparkles-outline" label="Reset event suggestions" onPress={handleResetRecommendations} />
+          <SettingRow
+            icon="sparkles-outline"
+            label="Reset event suggestions"
+            onPress={() =>
+              Alert.alert("Reset event suggestions?", "Home forgets what you like and learns again from what you open.", [
+                { text: "Keep them", style: "cancel" },
+                { text: "Reset", style: "destructive", onPress: () => void handleResetRecommendations() },
+              ])
+            }
+          />
           <SettingRow icon="information-circle-outline" label="About Gthrz" onPress={() => router.push("/profile/about")} opens />
           <SettingRow
             icon="log-out-outline"

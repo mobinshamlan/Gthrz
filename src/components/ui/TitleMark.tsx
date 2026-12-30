@@ -76,7 +76,7 @@ function widthAtSizeOne(text: string): number {
 const WEB_FACE = '"Gthrz Arabic", system-ui, sans-serif';
 
 /** The one to three rows that fill the block best. */
-function setRows(text: string, width: number, maxHeight: number, lineHeight: number) {
+function setRows(text: string, width: number, maxHeight: number, lineHeight: number, joined: boolean) {
   const words = text.split(" ");
   const options: string[][] = [];
   const split = (from: number, rows: string[]) => {
@@ -89,7 +89,8 @@ function setRows(text: string, width: number, maxHeight: number, lineHeight: num
   const sized = options.map((lines) => {
     const highest = maxHeight / lines.length / lineHeight;
     const rows = lines.map((line) => ({ line, size: Math.floor(Math.min(highest, (width - 1) / widthAtSizeOne(line))) }));
-    const covered = rows.reduce((sum, { line, size }) => sum + size * size * widthAtSizeOne(line), 0);
+    // Arabic reads better in fewer rows, so another one has to earn its place.
+    const covered = rows.reduce((sum, { line, size }) => sum + size * size * widthAtSizeOne(line), 0) * (joined ? 0.5 ** (lines.length - 1) : 1);
     return { rows, covered, smallest: Math.min(...rows.map((row) => row.size)) };
   });
   return sized.reduce((best, option) => (option.covered > best.covered ? option : best));
@@ -118,11 +119,11 @@ function TextTitle({
     };
   }, [text]);
   // Arabic needs room above and below for dots and tails.
-  const lineHeight = arabic ? 1.5 : 1.08;
+  const lineHeight = arabic ? (Platform.OS === "web" ? 1.3 : 1.5) : 1.08;
   const fitted = useMemo(
-    () => (width > 0 ? setRows(text, width, maxHeight, lineHeight) : null),
+    () => (width > 0 ? setRows(text, width, maxHeight, lineHeight, arabic) : null),
     // fontsReady: the same words measure differently once the font is in.
-    [text, width, maxHeight, lineHeight, fontsReady],
+    [text, width, maxHeight, lineHeight, arabic, fontsReady],
   );
   if (!fitted) return <View style={{ width, height }} />;
 

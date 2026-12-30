@@ -95,13 +95,26 @@ export default function EventDetailScreen() {
     );
   }
 
+  const waiting = isHostMode ? event.rsvpsByStatus.pending.length : 0;
   const hostActions = (
     <View style={{ flexDirection: "row", gap: spacing.sm }}>
-      {isPastEvent ? null : <AppButton title={copied ? "Invite copied" : "Invite people"} icon={copied ? "checkmark" : "share-outline"} size="lg" onPress={() => void share()} style={{ flex: 1.4 }} />}
+      {isPastEvent ? null : waiting > 0 ? (
+        <AppButton title={`${waiting} asking to join`} icon="person-add-outline" size="lg" onPress={() => setGuestsOpen(true)} style={{ flex: 1.6, paddingHorizontal: spacing.md }} />
+      ) : (
+        <AppButton title={copied ? "Invite copied" : "Invite people"} icon={copied ? "checkmark" : "share-outline"} size="lg" onPress={() => void share()} style={{ flex: 1.4 }} />
+      )}
       <AppButton title="Manage" variant="secondary" size="lg" onPress={() => setManageOpen(true)} style={{ flex: 1 }} />
     </View>
   );
-  const actions = isCancelled ? null : isHostMode ? (
+  const actions = isCancelled ? (
+    <AppButton
+      title={isHostMode ? "Create another event" : "See what else is on"}
+      variant="secondary"
+      size="lg"
+      fullWidth
+      onPress={() => (isHostMode ? router.push("/events/create") : router.replace("/discover"))}
+    />
+  ) : isHostMode ? (
     created && !isPastEvent ? (
       <View style={{ gap: spacing.md }}>
         <Text accessibilityLiveRegion="polite" style={{ fontSize: typography.sizes.lg, fontWeight: typography.weights.bold, color: colors.text }}>
@@ -339,12 +352,11 @@ function HostLine({ event }: { event: EventDetails }) {
   );
 }
 
-/** Faces first, then the numbers. The host also sees who is waiting for an answer. */
+/** Faces first, then the numbers. */
 function Guests({ event, onOpen }: { event: EventDetails; onOpen: () => void }) {
   const { rsvpsByStatus, attendanceCount, capacity, isHostMode, rsvpStatus, isCancelled, isPastEvent } = event;
   const over = isCancelled || isPastEvent;
   const shown = rsvpsByStatus.going.slice(0, 4);
-  const waiting = isHostMode && !over ? rsvpsByStatus.pending.length : 0;
   const left = capacity === null || over ? null : Math.max(0, capacity - attendanceCount);
   const detail = [
     left === null ? null : left === 0 ? "Full" : `${left} ${left === 1 ? "place" : "places"} left`,
@@ -394,15 +406,6 @@ function Guests({ event, onOpen }: { event: EventDetails; onOpen: () => void }) 
         </View>
         <Ionicons name="chevron-forward" size={20} color={colors.textDim} />
       </Pressable>
-      {waiting > 0 ? (
-        <AppButton
-          title={waiting === 1 ? "1 person is asking to join" : `${waiting} people are asking to join`}
-          icon="person-add-outline"
-          variant="secondary"
-          onPress={onOpen}
-          style={{ marginBottom: spacing.lg }}
-        />
-      ) : null}
     </View>
   );
 }

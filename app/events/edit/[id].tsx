@@ -26,6 +26,7 @@ import { Alert } from "../../../src/utils/alert";
 import { isValidPositiveWholeCapacityString } from "../../../src/utils/capacityInput";
 import { isValidCoverUrl } from "../../../src/utils/coverUrl";
 import { goBack } from "../../../src/utils/goBack";
+import { showNotice } from "../../../src/utils/notice";
 import { areSamePhone } from "../../../src/utils/phone";
 
 /** An answer that trying again will not change. */
@@ -204,6 +205,7 @@ function LoadedForm({ id, initial }: { id: string; initial: EventFormValues }) {
 
       // The event page loads again when it comes back, and shows the new details.
       goBack();
+      showNotice("Changes saved");
       void fetchEvents();
     } catch (err) {
       setError(describeFailure("Your changes were not saved.", err));

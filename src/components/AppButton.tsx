@@ -17,6 +17,8 @@ interface AppButtonProps {
   disabled?: boolean;
   loading?: boolean;
   fullWidth?: boolean;
+  /** When the words alone do not say what it acts on. */
+  accessibilityLabel?: string;
   /** Only for the blue welcome screen, where the usual colours would disappear. */
   ink?: string;
   ground?: string;
@@ -34,6 +36,7 @@ export function AppButton({
   disabled = false,
   loading = false,
   fullWidth = false,
+  accessibilityLabel = title,
   ink: inkOverride,
   ground: groundOverride,
   style,
@@ -64,7 +67,7 @@ export function AppButton({
       onPress={onPress}
       disabled={off}
       accessibilityRole="button"
-      accessibilityLabel={title}
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled: off, busy: loading }}
       style={({ pressed }) => [
         {

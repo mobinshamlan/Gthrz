@@ -8,7 +8,6 @@ import { spacing } from "../../theme/spacing";
 import { typography } from "../../theme/typography";
 import { Alert } from "../../utils/alert";
 import { AppButton, type IconName } from "../AppButton";
-import { IconButton } from "../ui/IconButton";
 
 /**
  * What the guest answered, or the question. The block turns blue once they are going.
@@ -19,36 +18,30 @@ export function AnswerBar({ event }: { event: EventDetails }) {
   const isPublic = eventData.visibility === "public";
 
   if (!rsvpStatus || (showRsvpOptions && !isPublic)) {
+    const said = rsvpStatus === "going" ? "You're going." : rsvpStatus === "maybe" ? "You said maybe." : "You can't go.";
+    const choice = (status: "going" | "maybe" | "cant", title: string, flex: number) => (
+      <AppButton
+        title={title}
+        accessibilityLabel={rsvpStatus === status ? `${title}, your answer now` : title}
+        onPress={() => answer(status)}
+        variant={status === "going" ? "primary" : "secondary"}
+        size="lg"
+        style={{ flex, paddingHorizontal: spacing.sm, ...(rsvpStatus === status ? { borderWidth: 2, borderColor: colors.text } : null) }}
+      />
+    );
     return (
-      <View style={{ flexDirection: "row", gap: spacing.sm }}>
-        <AppButton
-          title={rsvpStatus === "going" ? "Going" : eventData.approvalRequired ? "Ask to join" : isPublic ? "I'm going" : "Going"}
-          icon={rsvpStatus === "going" ? "checkmark" : undefined}
-          onPress={() => answer("going")}
-          size="lg"
-          style={{ flex: isPublic ? 1 : 1.3, paddingHorizontal: spacing.sm }}
-        />
-        {isPublic ? null : (
-          <>
-            <AppButton
-              title="Maybe"
-              icon={rsvpStatus === "maybe" ? "checkmark" : undefined}
-              onPress={() => answer("maybe")}
-              variant="secondary"
-              size="lg"
-              style={{ flex: 1, paddingHorizontal: spacing.sm }}
-            />
-            <AppButton
-              title="Can't go"
-              icon={rsvpStatus === "cant" ? "checkmark" : undefined}
-              onPress={() => answer("cant")}
-              variant="secondary"
-              size="lg"
-              style={{ flex: 1, paddingHorizontal: spacing.sm }}
-            />
-          </>
-        )}
-        {rsvpStatus ? <IconButton icon="close" label="Keep my answer" onPress={() => setShowRsvpOptions(false)} style={{ height: 54 }} /> : null}
+      <View style={{ gap: spacing.xs }}>
+        {rsvpStatus ? (
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+            <Text style={{ fontSize: typography.sizes.md, color: colors.textMuted }}>{said} Change it to:</Text>
+            <AppButton title="Keep it" accessibilityLabel="Keep my answer" variant="quiet" size="sm" onPress={() => setShowRsvpOptions(false)} style={{ minHeight: 44 }} />
+          </View>
+        ) : null}
+        <View style={{ flexDirection: "row", gap: spacing.sm }}>
+          {choice("going", rsvpStatus === "going" ? "Going" : eventData.approvalRequired ? "Ask to join" : isPublic ? "I'm going" : "Going", isPublic ? 1 : 1.3)}
+          {isPublic ? null : choice("maybe", "Maybe", 1)}
+          {isPublic ? null : choice("cant", "Can't go", 1)}
+        </View>
       </View>
     );
   }

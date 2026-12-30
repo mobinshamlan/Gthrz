@@ -11,6 +11,7 @@ import { SideRail } from "../src/components/BottomNavBar";
 import { useLayout } from "../src/hooks/useLayout";
 import { LogoWord } from "../src/components/LogoWord";
 import { TestBar } from "../src/components/TestBar";
+import { NoticeHost } from "../src/components/ui/NoticeHost";
 import { DialogHost } from "../src/components/ui/DialogHost";
 import { TEST_BACKEND } from "../src/lib/testBackend";
 import { colors } from "../src/theme/colors";
@@ -112,6 +113,7 @@ export default function RootLayout() {
               <Stack screenOptions={{ headerShown: false, title: "Gthrz", contentStyle: { backgroundColor: colors.background } }} />
             </OnboardingGate>
           </View>
+          <NoticeHost />
           <DialogHost />
         </View>
       </FavoritesProvider>
