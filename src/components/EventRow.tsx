@@ -25,7 +25,8 @@ interface EventRowProps {
 export function EventRow({ event, userPhone, onPress, width, past }: EventRowProps) {
   const off = past || event.status === "cancelled";
   const status = getEventStatus(event, userPhone);
-  const markWidth = Math.min(width - PHOTO - spacing.lg, 230);
+  // Short names keep one size down the list. Long ones use the room there is.
+  const markWidth = Math.min(width - PHOTO - spacing.lg, event.title.length > 24 ? 420 : 230);
   return (
     <Pressable
       onPress={onPress}

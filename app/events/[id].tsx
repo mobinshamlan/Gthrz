@@ -364,7 +364,7 @@ function Guests({ event, onOpen }: { event: EventDetails; onOpen: () => void }) 
   ]
     .filter(Boolean)
     .join(", ");
-  const count = attendanceCount === 0 ? (over ? "Nobody" : "Nobody yet") : `${attendanceCount} ${isPastEvent && !isCancelled ? "went" : "going"}`;
+  const count = attendanceCount === 0 ? (over ? "No guests" : "No guests yet") : `${attendanceCount} ${isPastEvent && !isCancelled ? "went" : "going"}`;
 
   // The server keeps the guest list from some viewers, so any number shown to them would be wrong.
   if (!event.seesGuests) {

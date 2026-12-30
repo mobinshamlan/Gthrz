@@ -56,7 +56,7 @@ export function AnswerBar({ event }: { event: EventDetails }) {
       <Answer
         icon="close-circle-outline"
         title="The host said no"
-        text="You can ask one more time."
+        text="You can ask again."
         action="Ask again"
         onAction={() =>
           Alert.alert("Ask again?", "The host gets a new request from you.", [

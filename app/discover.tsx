@@ -196,6 +196,7 @@ export default function DiscoverScreen() {
         }
         renderItem={({ item: event }) => (
           <EventCard
+            showPlace
             event={userEventsById.get(event.id) ?? event}
             userPhone={userPhone}
             width={cardWidth}

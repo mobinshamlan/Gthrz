@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Text, View } from "react-native";
 import { Stack, router } from "expo-router";
 import { AppButton } from "../../src/components/AppButton";
@@ -7,9 +8,11 @@ import { useLayout } from "../../src/hooks/useLayout";
 import { colors } from "../../src/theme/colors";
 import { spacing } from "../../src/theme/spacing";
 import { typography } from "../../src/theme/typography";
+import { waitingInvite } from "../../src/utils/inviteLink";
 
 /** The logo, opened up to fill the screen. The only screen that is all blue. */
 export default function WelcomeScreen() {
+  const [invited] = useState(waitingInvite.has);
   const { width, height, insets, wide } = useLayout();
   const mark = Math.floor(wide ? Math.min(height * 0.72, width * 0.46) : Math.min(width - spacing.gutter * 2, height * 0.5));
   return (
@@ -38,18 +41,24 @@ export default function WelcomeScreen() {
               color: colors.onPrimary,
             }}
           >
-            Your event.{"\n"}Your guest list.{"\n"}Your timing.
+            {invited ? "You're invited.\nSign in with your phone to see the event." : "Your event.\nYour guest list.\nYour timing."}
           </Text>
           <View style={{ gap: spacing.sm }}>
-            <InkButton title="Get started" onPress={() => router.push("/onboarding/value-props")} />
-            <AppButton
-              title="I already have an account"
-              variant="quiet"
-              size="lg"
-              fullWidth
-              ink={colors.onPrimary}
-              onPress={() => router.push({ pathname: "/onboarding/phone", params: { mode: "login" } })}
-            />
+            {invited ? (
+              <InkButton title="See the invite" onPress={() => router.push("/onboarding/phone")} />
+            ) : (
+              <>
+                <InkButton title="Get started" onPress={() => router.push("/onboarding/value-props")} />
+                <AppButton
+                  title="I already have an account"
+                  variant="quiet"
+                  size="lg"
+                  fullWidth
+                  ink={colors.onPrimary}
+                  onPress={() => router.push({ pathname: "/onboarding/phone", params: { mode: "login" } })}
+                />
+              </>
+            )}
           </View>
         </View>
       </View>

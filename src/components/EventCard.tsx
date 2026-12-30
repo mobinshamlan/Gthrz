@@ -21,6 +21,8 @@ interface EventCardProps {
   photoHeight?: number;
   /** The event is over. */
   past?: boolean;
+  /** Says where it is, for lists people search by place. */
+  showPlace?: boolean;
 }
 
 /** Spoken name of an event anywhere it can be opened. */
@@ -30,7 +32,7 @@ export function describeEvent(event: Event, userPhone: string): string {
 }
 
 /** A photo with the event's own mark standing right under it. */
-export function EventCard({ event, userPhone, onPress, width, photoHeight = Math.round(width * 1.18), past }: EventCardProps) {
+export function EventCard({ event, userPhone, onPress, width, photoHeight = Math.round(width * 1.18), past, showPlace }: EventCardProps) {
   const cancelled = event.status === "cancelled";
   const status = getEventStatus(event, userPhone);
   const isHost = areSamePhone(event.hostPhone, userPhone);
@@ -50,6 +52,11 @@ export function EventCard({ event, userPhone, onPress, width, photoHeight = Math
           <Text numberOfLines={1} style={{ fontSize: typography.sizes.sm, color: colors.textMuted }}>
             {formatEventDateForCards(event.dateTime)}
           </Text>
+          {showPlace && event.location ? (
+            <Text numberOfLines={1} style={{ fontSize: typography.sizes.sm, color: colors.textMuted }}>
+              {event.location}
+            </Text>
+          ) : null}
           {status && !past ? <StatusText status={status} /> : null}
         </View>
       </Pressable>

@@ -73,6 +73,15 @@ export default function Home() {
     );
   });
 
+  // Someone who planned to come must hear about it here, not find the event gone.
+  const calledOff = upNextEvents.filter(
+    (e) =>
+      e.status === "cancelled" &&
+      new Date(e.dateTime).getTime() >= now &&
+      !areSamePhone(e.hostPhone, userPhone) &&
+      (e.attendingStatus === "going" || e.attendingStatus === "pending" || e.attendingStatus === "maybe"),
+  );
+
   const upNextIds = new Set(upNextFiltered.map((e) => e.id));
   const upNextSorted = [...upNextFiltered].sort((a, b) => compareEventsDefaultChronological(a, b, now));
 
@@ -144,6 +153,24 @@ export default function Home() {
         {error ? (
           <View style={{ width: contentWidth, alignSelf: "center", paddingBottom: spacing.xxl }}>
             <ErrorState text="Your events did not load. Check your connection." onRetry={fetchEvents} />
+          </View>
+        ) : null}
+
+        {calledOff.length > 0 ? (
+          <View style={{ width: contentWidth, alignSelf: "center", paddingBottom: spacing.lg, gap: spacing.sm }}>
+            {calledOff.map((event) => (
+              <Pressable
+                key={event.id}
+                onPress={() => openEvent(event)}
+                accessibilityRole="button"
+                style={({ pressed }) => ({ minHeight: 44, borderLeftWidth: 3, borderLeftColor: colors.error, paddingLeft: spacing.lg, gap: 2, opacity: pressed ? 0.7 : 1 })}
+              >
+                <Text style={{ fontSize: typography.sizes.md, fontWeight: typography.weights.bold, color: colors.error }}>{event.title} is cancelled</Text>
+                <Text numberOfLines={2} style={{ fontSize: typography.sizes.sm, lineHeight: 20, color: colors.textMuted }}>
+                  {[`It was ${formatEventDate(event.dateTime).replace(/^(Today|Tonight|Tomorrow)/, (word) => word.toLowerCase())}.`, event.cancellationReason].filter(Boolean).join(" ")}
+                </Text>
+              </Pressable>
+            ))}
           </View>
         ) : null}
 

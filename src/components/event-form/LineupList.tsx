@@ -128,15 +128,15 @@ function LineupEntryForm({ initial, onSave, onCancel, onRemove }: LineupEntryFor
     const name = entry.name.trim();
     const startTime = entry.startTime?.trim();
     const endTime = entry.endTime?.trim();
-    if (!name || !startTime || !endTime) {
-      setError(!name ? "Add a name." : !startTime ? "Choose a start time." : "Choose an end time.");
+    if (!name || !startTime) {
+      setError(!name ? "Add a name." : "Choose a start time.");
       return;
     }
     if (!nextDay(entry) && !isEndAfterStart(startTime, endTime)) {
       setError("The end must be after the start.");
       return;
     }
-    onSave({ name, startTime, endTime, endDayOffset: nextDay(entry), note: entry.note?.trim() ?? "" });
+    onSave({ name, startTime, endTime: endTime ?? "", endDayOffset: nextDay(entry), note: entry.note?.trim() ?? "" });
   };
 
   const remove = () =>
@@ -190,12 +190,10 @@ function LineupEntryForm({ initial, onSave, onCancel, onRemove }: LineupEntryFor
       <AppInput label="Name" value={entry.name} onChangeText={(name) => change({ name })} placeholder="DJ or performer" />
       <View style={{ flexDirection: "row", gap: spacing.md }}>
         {timeField("startTime", "Starts")}
-        {timeField("endTime", "Ends")}
+        {timeField("endTime", "Ends (optional)")}
       </View>
       {picking && Platform.OS !== "web" ? picker(picking) : null}
-      <Text style={{ fontSize: typography.sizes.sm, color: colors.textMuted }}>
-        {entry.startTime && entry.endTime ? (nextDay(entry) ? "Ends the next day." : null) : "Guests see both times, so choose a start and an end."}
-      </Text>
+      {nextDay(entry) ? <Text style={{ fontSize: typography.sizes.sm, color: colors.textMuted }}>Ends the next day.</Text> : null}
       <AppInput label="Note (optional)" value={entry.note ?? ""} onChangeText={(note) => change({ note })} placeholder="Live set" />
       <FieldError>{error}</FieldError>
       <View style={{ gap: spacing.sm }}>

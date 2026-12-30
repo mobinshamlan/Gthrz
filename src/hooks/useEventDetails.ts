@@ -665,7 +665,7 @@ export function useEventDetails() {
       } else {
         Alert.alert(
           rsvpStatus === "going" ? "Leave this event?" : "Remove your answer?",
-          rsvpStatus === "going" ? "You'll be taken off the guest list." : "The host will see no answer from you.",
+          rsvpStatus === "going" ? `You'll be taken off the guest list.${eventData.approvalRequired ? " To come back, you'll need to ask the host again." : ""}` : "The host will see no answer from you.",
           [
             { text: rsvpStatus === "going" ? "Stay" : "Keep it", style: "cancel" },
             { text: rsvpStatus === "going" ? "Leave" : "Remove", style: "destructive", onPress: performRemoveRsvp },
@@ -680,8 +680,13 @@ export function useEventDetails() {
     const willBeGoing = status === "going";
 
     const mine = contributions.filter((item) => item.assigned_user_phone === userPhone);
-    if (wasGoing && !willBeGoing && mine.length > 0 && !itemsConfirmed) {
-      Alert.alert("Someone else will have to bring it", `You said you'd bring: ${mine.map((item) => item.title).join(", ")}.`, [
+    const losesPlace = eventData.approvalRequired;
+    if (wasGoing && !willBeGoing && (mine.length > 0 || losesPlace) && !itemsConfirmed) {
+      const effects = [
+        losesPlace ? "To come back, you'll need to ask the host again." : null,
+        mine.length > 0 ? `Someone else will have to bring: ${mine.map((item) => item.title).join(", ")}.` : null,
+      ];
+      Alert.alert(losesPlace ? "Give up your place?" : "Someone else will have to bring it", effects.filter(Boolean).join(" "), [
         { text: "Stay going", style: "cancel" },
         { text: "Change my answer", onPress: () => void handleRsvpChange(status, true) },
       ]);

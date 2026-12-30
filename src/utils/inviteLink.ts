@@ -16,6 +16,7 @@ export const waitingInvite = {
   keep(code: string) {
     waiting = code;
   },
+  has: () => waiting !== null,
   take(): string | null {
     const code = waiting;
     waiting = null;
