@@ -37,7 +37,10 @@ function messageForErrorCode(code: string | undefined): string {
       return "Sign in to use Smart Planner.";
     case "prompt_too_long":
       return `Keep your description under ${SMART_PLANNER_PROMPT_MAX_LENGTH} characters.`;
+    case "daily_limit":
+      return "You’ve used Smart Planner a lot today. Try again tomorrow.";
     case "openai_not_configured":
+    case "limit_check_failed":
       return "Smart Planner isn’t available right now. Try again later.";
     case "empty_model_response":
     case "invalid_model_json":

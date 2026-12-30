@@ -5,7 +5,7 @@
 // form fields (each field: { value, confidence, explanation }).
 //
 // Deploy: supabase functions deploy smart-planner
-// Env: OPENAI_API_KEY (SUPABASE_URL and SUPABASE_ANON_KEY are injected by Supabase)
+// Env: OPENAI_API_KEY (the SUPABASE_ ones are injected by Supabase)
 //
 // Only signed-in people can use it, since every draft costs money.
 
@@ -19,11 +19,14 @@ interface RequestBody {
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY") ?? "";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
+const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 
 /** Same limit as the app. The app can be bypassed, this cannot. */
 const PROMPT_MAX_LENGTH = 300;
 /** Room for thinking and a full draft, and a ceiling on what one request can cost. */
-const MAX_OUTPUT_TOKENS = 25000;
+const MAX_OUTPUT_TOKENS = 10000;
+/** Drafts one person can ask for in a day. */
+const DAILY_LIMIT = 20;
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -180,6 +183,15 @@ Deno.serve(async (req: Request): Promise<Response> => {
   if (!OPENAI_API_KEY) {
     return json({ error: "openai_not_configured" }, 503);
   }
+
+  // No count, no draft: a broken counter must not mean unlimited spending.
+  const { data: allowed, error: countError } = await createClient(SUPABASE_URL, SERVICE_ROLE_KEY)
+    .rpc("take_daily_use", { p_key: `planner:${userData.user.id}`, p_limit: DAILY_LIMIT });
+  if (countError) {
+    console.error("Counting a planner use failed:", countError.message);
+    return json({ error: "limit_check_failed" }, 503);
+  }
+  if (!allowed) return json({ error: "daily_limit" }, 429);
 
   try {
     const openai = new OpenAI({ apiKey: OPENAI_API_KEY });

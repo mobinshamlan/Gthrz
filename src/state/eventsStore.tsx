@@ -13,6 +13,7 @@ import {
   LineupEntry,
   EVENT_SELECT_COLUMNS,
   normalizeEventType,
+  publicEventColumns,
 } from "../lib/supabase";
 export type { LineupEntry };
 import { onboardingStore } from "../state/onboardingStore";
@@ -21,6 +22,7 @@ import { getDefaultCoverKey } from "../utils/covers";
 import { isValidCoverUrl } from "../utils/coverUrl";
 import { compareEventsDefaultChronological } from "../utils/eventListOrdering";
 import { areSamePhone, normalizePhoneForCompare } from "../utils/phone";
+import { isDevMode } from "../lib/auth";
 import { triggerEventNotification } from "../lib/notifications";
 
 export interface Event {
@@ -334,6 +336,15 @@ export function EventsProvider({ children }: { children: ReactNode }) {
         return;
       }
       // Keep existing cards until the new list arrives (same user refetch / Fast Refresh).
+
+      // Demo mode has no account, so there is nothing of theirs to read.
+      if (await isDevMode()) {
+        const { data } = await supabase.auth.getSession();
+        if (!data.session) {
+          setEvents([]);
+          return;
+        }
+      }
 
       // 1) Events user created (host)
       const { data: createdData, error: createdErr } = await supabase
@@ -691,13 +702,13 @@ export function EventsProvider({ children }: { children: ReactNode }) {
     try {
       const { data, error: fetchError } = await supabase
         .from("events")
-        .select(EVENT_SELECT_COLUMNS)
+        .select(await publicEventColumns())
         .eq("visibility", "public")
         .eq("status", "active")
         .order("created_at", { ascending: false });
 
       if (fetchError) throw fetchError;
-      return (data || []).map(convertSupabaseEvent);
+      return ((data || []) as unknown as SupabaseEvent[]).map(convertSupabaseEvent);
     } catch (err) {
       console.error("Error fetching public events:", err);
       return [];

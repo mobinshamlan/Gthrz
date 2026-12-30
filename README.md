@@ -341,7 +341,9 @@ The privacy rules are covered by a pgTAP test suite that runs against the databa
 
 `supabase/tests/photo_storage_rls.test.sql` (9 tests) checks that people can only add photos to their own folder, and that nobody can replace or list them.
 
-`supabase/tests/strangers_rls.test.sql` (5 tests) checks that someone who isn't signed in can't read a host's phone number or an invite code.
+`supabase/tests/strangers_rls.test.sql` (8 tests) checks that someone who isn't signed in can't read a host's phone number, also not through an invite, and can't list invite codes.
+
+`supabase/tests/daily_uses.test.sql` (5 tests) checks the daily limits on the Smart Planner and notifications.
 
 Run them with `supabase test db` (needs the Supabase CLI and a local stack).
 

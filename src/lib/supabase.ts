@@ -147,6 +147,12 @@ export interface Event {
 export const EVENT_SELECT_COLUMNS =
   "id, title, date_time, location, details, capacity, created_at, visibility, host_phone, host_name, approval_required, event_type, invite_code, cover_key, cover_url, lineup, location_visibility, location_reveal_hours, reveal_hours_before, location_name, location_is_typed, show_guest_avatars, hide_guest_names, hide_guest_avatars, status, cancellation_reason, dress_code, audience, allow_plus_one, price_currency, price_amount, price_mode, location_exact_audience";
 
+/** The host's phone number and the invite code are only for people who signed in; asking without a session fails. */
+export async function publicEventColumns(): Promise<string> {
+  const { data } = await supabase.auth.getSession();
+  return data.session ? EVENT_SELECT_COLUMNS : EVENT_SELECT_COLUMNS.replace("host_phone, ", "").replace("invite_code, ", "");
+}
+
 export interface Rsvp {
   id: string;
   event_id: string;
