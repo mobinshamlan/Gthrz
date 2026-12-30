@@ -198,7 +198,7 @@ function events() {
       host: SARA,
       date_time: at(20, 18),
       event_type: "graduation",
-      cover_key: "party_1",
+      cover_key: "gathering_2",
       visibility: "public",
       invite_code: "CLASS6",
       details: "Four years, one party.",
