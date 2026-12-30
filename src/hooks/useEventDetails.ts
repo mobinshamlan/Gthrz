@@ -9,6 +9,7 @@ import { Alert } from "../utils/alert";
 import { bringTitleKey } from "../utils/bringTitleKey";
 import { isValidCoverUrl } from "../utils/coverUrl";
 import { formatEventDateForSharing } from "../utils/formatEventDate";
+import { getInviteLink } from "../utils/inviteLink";
 import { areSamePhone } from "../utils/phone";
 import { recordRsvp } from "../utils/preferences";
 import { shareText } from "../utils/shareText";
@@ -725,7 +726,8 @@ export function useEventDetails() {
 
     const inviteCode = eventData.inviteCode?.trim();
     if (inviteCode) {
-      lines.push("", `Join link: gthrz.app/join/${inviteCode}`, `Invite code: ${inviteCode}`);
+      const link = getInviteLink(inviteCode);
+      lines.push("", ...(link ? [`Join: ${link}`] : []), `Invite code: ${inviteCode}`);
     }
     lines.push("", "Sent with Gthrz");
     return (await shareText(lines.join("\n").trim())) === "copied";

@@ -28,6 +28,7 @@ import { compareEventsDefaultChronological } from "../src/utils/eventListOrderin
 import { getEventStatus } from "../src/utils/eventStatusPill";
 import { formatEventDate } from "../src/utils/formatEventDate";
 import { openEvent } from "../src/utils/openEvent";
+import { waitingInvite } from "../src/utils/inviteLink";
 import { areSamePhone } from "../src/utils/phone";
 import { getTopPreferencedTypes, recordEventView, recordJoinWithCode } from "../src/utils/preferences";
 
@@ -42,6 +43,8 @@ export default function Home() {
 
   useFocusEffect(
     useCallback(() => {
+      const invite = waitingInvite.take();
+      if (invite) router.push(`/join/${invite}`);
       void syncCurrentProfileFromServer();
       fetchEvents();
       onboardingStore.getPhone().then((ph) => {
