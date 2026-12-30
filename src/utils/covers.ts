@@ -1,6 +1,4 @@
-import type { ImageSourcePropType } from "react-native";
 import type { EventType } from "../lib/supabase";
-import { isValidCoverUrl } from "./coverUrl";
 import { COVER_SOURCES } from "./covers.generated";
 
 const VALID_EVENT_TYPES: EventType[] = [
@@ -111,27 +109,4 @@ export function getCoverSource(
     COVER_SOURCES[coverKey] !== undefined;
   const key = hasValidKey ? coverKey : getDefaultCoverKey(eventType);
   return COVER_SOURCES[key] ?? COVER_SOURCES[getDefaultCoverKey(eventType)];
-}
-
-/**
- * Cover image for the Create/Edit event hero, or `null` for the branded abstract default
- * (no event type yet, no custom URL, no explicitly chosen preset key).
- */
-export function getEventFormHeroCoverSource(
-  coverUrl: string | null | undefined,
-  coverKey: string | null | undefined,
-  eventType: EventType | null | undefined
-): ImageSourcePropType | null {
-  if (isValidCoverUrl(coverUrl)) {
-    return { uri: coverUrl!.trim() };
-  }
-  const keyTrim = (coverKey ?? "").trim();
-  const st = safeEventType(eventType);
-  if (st != null) {
-    return getCoverSource(keyTrim || undefined, st);
-  }
-  if (keyTrim !== "" && COVER_SOURCES[keyTrim] !== undefined) {
-    return COVER_SOURCES[keyTrim];
-  }
-  return null;
 }
