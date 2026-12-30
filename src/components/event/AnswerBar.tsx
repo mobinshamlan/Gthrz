@@ -55,7 +55,7 @@ export function AnswerBar({ event }: { event: EventDetails }) {
 
   if (rsvpStatus === "pending") {
     return (
-      <Answer icon="time-outline" title="Waiting for the host" text="You'll be on the list once they say yes." action="Cancel" onAction={() => answer("pending")} />
+      <Answer icon="time-outline" title="Waiting for the host" text="You're in once they say yes." action="Cancel" onAction={() => answer("pending")} />
     );
   }
   if (rsvpStatus === "cant" && userDeclinedByHost) {
