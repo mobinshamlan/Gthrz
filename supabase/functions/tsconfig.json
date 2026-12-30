@@ -8,7 +8,7 @@
     "noEmit": true,
     "paths": {
       "npm:@supabase/supabase-js@2": ["../../node_modules/@supabase/supabase-js"],
-      "npm:openai": ["../../node_modules/openai"]
+      "npm:@anthropic-ai/sdk": ["../../node_modules/@anthropic-ai/sdk"]
     }
   },
   "include": ["**/*.ts", "deno.d.ts"]

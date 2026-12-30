@@ -39,15 +39,17 @@ function messageForErrorCode(code: string | undefined): string {
       return `Keep your description under ${SMART_PLANNER_PROMPT_MAX_LENGTH} characters.`;
     case "daily_limit":
       return "You’ve used Smart Planner a lot today. Try again tomorrow.";
+    case "ai_refused":
+      return "Smart Planner can’t help with that. Describe the event in other words.";
     case "daily_limit_all":
       return "Smart Planner is resting for today. Try again tomorrow.";
-    case "openai_not_configured":
+    case "ai_not_configured":
     case "limit_check_failed":
       return "Smart Planner isn’t available right now. Try again later.";
     case "empty_model_response":
     case "invalid_model_json":
     case "invalid_plan_shape":
-    case "openai_request_failed":
+    case "ai_request_failed":
       return "Smart Planner couldn’t prepare a draft. Try again.";
     default:
       return "Smart Planner couldn’t prepare a draft. Try again.";

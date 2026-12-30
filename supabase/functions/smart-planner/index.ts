@@ -1,22 +1,22 @@
 // smart-planner
 //
-// Generates event draft suggestions from a natural-language prompt using OpenAI.
+// Generates event draft suggestions from a natural-language prompt using Claude.
 // The client sends { prompt }. The function returns a SmartPlan matching Create Event
 // form fields (each field: { value, confidence, explanation }).
 //
 // Deploy: supabase functions deploy smart-planner
-// Env: OPENAI_API_KEY (the SUPABASE_ ones are injected by Supabase)
+// Env: ANTHROPIC_API_KEY (the SUPABASE_ ones are injected by Supabase)
 //
 // Only signed-in people can use it, since every draft costs money.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
-import OpenAI from "npm:openai";
+import Anthropic from "npm:@anthropic-ai/sdk";
 
 interface RequestBody {
   prompt?: string;
 }
 
-const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY") ?? "";
+const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY") ?? "";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -29,6 +29,38 @@ const MAX_OUTPUT_TOKENS = 10000;
 const DAILY_LIMIT = 20;
 /** Drafts everyone together can ask for in a day, so many accounts cannot run up the bill either. */
 const DAILY_LIMIT_ALL = 200;
+
+/** One suggestion: a value or nothing, how sure the model is, and why. */
+const field = (value: Record<string, unknown>) => ({
+  type: "object",
+  properties: {
+    value: { anyOf: [value, { type: "null" }] },
+    confidence: { type: "string", enum: ["high", "medium", "low"] },
+    explanation: { type: "string" },
+  },
+  required: ["value", "confidence", "explanation"],
+  additionalProperties: false,
+});
+const text = { type: "string" };
+const oneOf = (...values: string[]) => ({ type: "string", enum: values });
+const PLAN_FIELDS = {
+  title: field(text),
+  details: field(text),
+  eventType: field(oneOf("party", "rave", "gathering", "birthday", "dinner", "wedding", "graduation")),
+  visibility: field(oneOf("public", "private")),
+  approvalRequired: field({ type: "boolean" }),
+  capacityValue: field({ type: "integer" }),
+  dressCode: field(text),
+  audience: field(oneOf("Men only", "Mixed", "Women only")),
+  bringItems: field({ type: "array", items: text }),
+};
+/** The answer always has this shape. */
+const PLAN_SCHEMA = {
+  type: "object",
+  properties: PLAN_FIELDS,
+  required: Object.keys(PLAN_FIELDS),
+  additionalProperties: false,
+};
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -181,9 +213,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
     return json({ error: "prompt_too_long" }, 400);
   }
 
-  // Check that OpenAI API key is configured.
-  if (!OPENAI_API_KEY) {
-    return json({ error: "openai_not_configured" }, 503);
+  // Check that the Claude key is configured.
+  if (!ANTHROPIC_API_KEY) {
+    return json({ error: "ai_not_configured" }, 503);
   }
 
   // No count, no draft: a broken counter must not mean unlimited spending. The person is counted
@@ -203,20 +235,19 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
 
   try {
-    const openai = new OpenAI({ apiKey: OPENAI_API_KEY });
+    const claude = new Anthropic({ apiKey: ANTHROPIC_API_KEY, maxRetries: 1, timeout: 60_000 });
 
-    // OpenAI requires the word "json" in the input when using json_object format.
-    const completion = await openai.responses.create({
-      model: "gpt-5-mini",
-      max_output_tokens: MAX_OUTPUT_TOKENS,
-      instructions: SMART_PLANNER_SYSTEM_PROMPT,
-      input: `${prompt.trim()}\n\nReturn json only.`,
-      text: {
-        format: { type: "json_object" },
-      },
+    const message = await claude.messages.create({
+      model: "claude-haiku-5-5",
+      max_tokens: MAX_OUTPUT_TOKENS,
+      system: SMART_PLANNER_SYSTEM_PROMPT,
+      messages: [{ role: "user", content: prompt.trim() }],
+      output_config: { effort: "low", format: { type: "json_schema", schema: PLAN_SCHEMA } },
     });
 
-    const raw = completion.output_text?.trim() ?? "";
+    if (message.stop_reason === "refusal") return json({ error: "ai_refused" }, 422);
+
+    const raw = message.content.map((block) => (block.type === "text" ? block.text : "")).join("").trim();
     if (!raw) {
       return json({ error: "empty_model_response" }, 502);
     }
@@ -238,7 +269,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       plan,
     });
   } catch (err) {
-    console.error("OpenAI request failed:", err);
-    return json({ error: "openai_request_failed" }, 502);
+    console.error("Claude request failed:", err);
+    return json({ error: "ai_request_failed" }, 502);
   }
 });

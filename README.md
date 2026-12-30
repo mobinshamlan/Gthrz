@@ -3,13 +3,13 @@
 
 Gthrz is a privacy-first app, for phones and the browser, for creating, joining, and managing social events.
 
-Built with **React Native**, **Expo**, **TypeScript**, **Supabase**, and **OpenAI**, it focuses on secure event management, realtime collaboration, and AI-assisted planning while giving hosts fine-grained control over guest privacy and event visibility.
+Built with **React Native**, **Expo**, **TypeScript**, **Supabase**, and **Claude**, it focuses on secure event management, realtime collaboration, and AI-assisted planning while giving hosts fine-grained control over guest privacy and event visibility.
 
 ---
 
 ## Highlights
 
-- 🤖 AI Smart Planner powered by OpenAI
+- 🤖 AI Smart Planner powered by Claude
 - 📱 One codebase for iOS, Android and the web, built with React Native & Expo
 - 🔐 Phone OTP authentication with Supabase
 - ⚡ Realtime synchronization using Supabase Realtime
@@ -61,7 +61,7 @@ User Prompt
 Supabase Edge Function
       │
       ▼
-OpenAI Responses API (GPT-5-mini)
+Claude API (Claude Haiku 5.5)
       │
       ▼
 Structured SmartPlan JSON
@@ -143,7 +143,7 @@ Manage your profile, saved events, and hosted events.
 - Inline suggestion workflow
 - Individual suggestion acceptance
 - User-controlled editing
-- OpenAI Responses API integration
+- Claude API integration, with daily limits per person and for the whole app
 
 ### Authentication
 
@@ -205,8 +205,8 @@ Manage your profile, saved events, and hosted events.
 
 ### AI
 
-- OpenAI Responses API
-- GPT-5-mini
+- Claude API
+- Claude Haiku 5.5
 
 ### Notifications
 
@@ -270,7 +270,7 @@ EXPO_PUBLIC_SUPABASE_ANON_KEY=
 To enable AI features, configure the following Supabase secret:
 
 ```text
-OPENAI_API_KEY
+ANTHROPIC_API_KEY
 ```
 
 Install dependencies:

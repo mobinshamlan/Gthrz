@@ -102,7 +102,7 @@ function buildOrder(params) {
 }
 
 const SAMPLE_PLAN = {
-  // SKIPPED-STEP: AI event planner, needs: an OpenAI key on the live project (this is a fixed sample)
+  // SKIPPED-STEP: AI event planner, needs: a Claude key with a monthly limit on the live project (this is a fixed sample)
   title: { value: "Rooftop Birthday", confidence: "high", explanation: "Short and easy to share." },
   details: {
     value: "Dinner first, then music on the roof. Come hungry.",
