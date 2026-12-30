@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Platform, Pressable, Text, TextInput, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { AppButton } from "../../src/components/AppButton";
 import { ColumnScreen } from "../../src/components/ColumnScreen";
@@ -172,7 +172,7 @@ export default function VerifyScreen() {
           }}
           keyboardType="number-pad"
           maxLength={CODE_LENGTH}
-          autoComplete="sms-otp"
+          autoComplete={Platform.OS === "android" ? "sms-otp" : "one-time-code"}
           textContentType="oneTimeCode"
           caretHidden
           style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: 0.01, fontSize: 16 }}
